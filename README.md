@@ -31,6 +31,14 @@ pip install -e .
 playwright install chromium
 ```
 
+### Option Docker (zéro configuration locale)
+
+```bash
+docker build -t ab-motion-studio .
+docker run --rm -v "$(pwd)/renders:/app/renders" ab-motion-studio \
+  --style 3d_cinematic --ratio 16:9 --duration 3 --out /app/renders/plan_3d.mp4
+```
+
 ---
 
 ## Démarrage rapide

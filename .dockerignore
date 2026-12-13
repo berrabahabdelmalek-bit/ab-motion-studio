@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+renders/
+previews/
+sound_effects/
+.git/
+docs/
+.venv/
+venv/
