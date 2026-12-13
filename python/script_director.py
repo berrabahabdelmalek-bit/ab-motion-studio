@@ -118,12 +118,31 @@ def analyze_beat(text: str, index: int, total: int) -> dict:
     }
 
 
+# Styles artisans : réservés aux scripts qui parlent vraiment d'artisanat,
+# de commerce local ou de tarif. Sans ce garde-fou, les bonus émotion/priorité
+# plaçaient artisan_prix_promo (490 €) sur une phrase de réseaux neuronaux
+# (défaut constaté sur la démo v0.3.0 du 2026-12-13).
+ARTISAN_CONTEXT_WORDS = (
+    "artisan", "chantier", "rénovation", "renovation", "travaux", "plombier",
+    "coiffeur", "électricien", "electricien", "menuisier", "maçon", "macon",
+    "peintre en bâtiment", "devis", "tarif", "prix", "promo", "promotion",
+    "offre locale", "avis client", "témoignage client", "zone d'intervention",
+    "commerce local", "boulanger", "garagiste", "€", "euro",
+)
+
+
+def _artisan_allowed(low: str) -> bool:
+    return any(w in low for w in ARTISAN_CONTEXT_WORDS)
+
+
 def choose_style(beat: dict, catalog: list[dict], recent_styles: list[str], recent_engines: list[str]) -> dict:
     low = beat["text"].lower()
     scored: list[tuple[float, dict]] = []
 
     for st in catalog:
         if st["id"] in FORBIDDEN_VISUAL_TYPES:
+            continue
+        if st["id"].startswith("artisan_") and not _artisan_allowed(low):
             continue
         score = 0.0
         for kw in st.get("keywords", []):

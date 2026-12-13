@@ -4,7 +4,7 @@ AB Motion Studio — Chef d'orchestre unifié (CLI).
 Permet :
   1) Le rendu unitaire de n'importe lequel des 41 styles (--style <id>)
   2) La production automatique d'un film multi-scènes depuis un script (--script <fichier.txt>)
-     avec voix-off Edge-TTS Rémy (fallback synthétique), SFX, assemblage FFmpeg et QC automatique.
+     avec voix-off Kokoro locale (repli Piper/Edge-TTS Rémy, puis synthétique), SFX, assemblage FFmpeg et QC automatique.
 """
 from __future__ import annotations
 
@@ -42,7 +42,9 @@ from audio_sfx import make_ambient_bed, make_pop, make_whoosh, write_wav_stereo
 from python_motion import render_python_style
 from qc_verify import verify_render
 from render_html_frames import has_nvenc, render_html_to_mp4, vcodec_args  # noqa: F401
+from media_broll import MEDIA_STYLE_IDS, render_media_scene
 from script_director import build_production_plan
+from tts_engines import DEFAULT_EDGE_VOICE, DEFAULT_KOKORO_VOICE, rate_to_speed, synthesize_kokoro, synthesize_piper
 
 CATALOG_PATH = ROOT / "templates" / "styles_catalog.json"
 HTML_2D_PATH = ROOT / "javascript" / "engines" / "motion_2d_lab.html"
@@ -228,9 +230,32 @@ async def _tts_edge(text: str, out_mp3: Path, voice: str = "fr-FR-RemyMultilingu
     return word_events
 
 
-def synthesize_voice_wav(text: str, out_wav: Path, voice: str = "fr-FR-RemyMultilingualNeural", rate: str = "+8%") -> tuple[bool, float, list[dict], str | None]:
-    """Tente Edge-TTS (voix/rate configurables) -> WAV 48 kHz + timings WordBoundary."""
+def synthesize_voice_wav(text: str, out_wav: Path, voice: str = DEFAULT_EDGE_VOICE, rate: str = "+8%",
+                         engine: str = "auto", kokoro_voice: str = DEFAULT_KOKORO_VOICE) -> tuple[bool, float, list[dict], str | None]:
+    """Voix-off : auto = Kokoro local > Piper local > Edge-TTS (Rémy) > échec signalé.
+
+    Retourne (ok, durée, word_events, erreur_ou_moteur). En cas de succès,
+    le 4e élément nomme le moteur réellement utilisé.
+    """
     out_wav.parent.mkdir(parents=True, exist_ok=True)
+    chain = ["kokoro", "piper", "edge"] if engine == "auto" else [engine]
+    errors: list[str] = []
+    for eng in chain:
+        if eng == "kokoro":
+            try:
+                dur, events = synthesize_kokoro(text, out_wav, voice=kokoro_voice, speed=rate_to_speed(rate))
+                return True, round(max(1.8, dur + 0.18), 2), events, f"kokoro ({kokoro_voice})"
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"kokoro: {exc}")
+                continue
+        if eng == "piper":
+            try:
+                dur, events = synthesize_piper(text, out_wav)
+                return True, round(max(1.8, dur + 0.18), 2), events, "piper (local)"
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"piper: {exc}")
+                continue
+        # edge : code historique ci-dessous
     mp3_tmp = out_wav.with_suffix(".mp3")
     try:
         word_events = asyncio.run(_tts_edge(text, mp3_tmp, voice=voice, rate=rate))
@@ -249,11 +274,12 @@ def synthesize_voice_wav(text: str, out_wav: Path, voice: str = "fr-FR-RemyMulti
             speech_end = max(dur, word_events[-1]["end"] + 0.18)
         else:
             speech_end = dur + 0.18
-        return True, round(max(1.8, speech_end), 2), word_events, None
+        return True, round(max(1.8, speech_end), 2), word_events, f"edge-tts ({voice}, rate={rate})"
     except Exception as exc:  # noqa: BLE001 - fallback signalé à l'appelant
-        logger.warning("Edge-TTS indisponible, fallback synthétique : %s", exc)
+        errors.append(f"edge: {exc}")
+        logger.warning("TTS indisponible (%s), fallback synthétique", " ; ".join(errors))
         mp3_tmp.unlink(missing_ok=True)
-        return False, 0.0, [], str(exc)
+        return False, 0.0, [], " ; ".join(errors)
 
 
 def _fmt_ass_time(sec: float) -> str:
@@ -309,7 +335,12 @@ def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, widt
                         parts.append(r"{\c" + secondary + r"&\b1}" + txt + r"{\c" + primary + r"&}")
                     else:
                         parts.append(txt)
-                lines.append(f"Dialogue: 0,{st},{en},Default,,0,0,0,,{pop_tag}{' '.join(parts)}")
+                # Police adaptative : 3 mots longs à 86 px débordaient des bords
+                # verticaux (constaté sur démo v2). Réduire selon la longueur.
+                chunk_chars = sum(len(w["text"]) for w in grp) + len(grp) - 1
+                scale = 100 if chunk_chars <= 18 else max(58, int(18 / chunk_chars * 100))
+                size_tag = "{\\fscx%d\\fscy%d}" % (scale, scale) if scale < 100 else ""
+                lines.append(f"Dialogue: 0,{st},{en},Default,,0,0,0,,{pop_tag}{size_tag}{' '.join(parts)}")
     out_ass.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -354,8 +385,11 @@ def produce_from_script(
     music_path: Path | None = None,
     beat_sync: bool = True,
     skin: str | None = None,
-    voice: str = "fr-FR-RemyMultilingualNeural",
+    voice: str = DEFAULT_EDGE_VOICE,
     rate: str = "+8%",
+    tts_engine: str = "auto",
+    kokoro_voice: str = DEFAULT_KOKORO_VOICE,
+    media_base_dir: Path | None = None,
     logo_path: Path | None = None,
     outro_text: str | None = None,
 ) -> dict:
@@ -380,10 +414,12 @@ def produce_from_script(
         word_events: list[dict] = []
 
         if use_tts:
-            ok, tts_dur, word_events, tts_error = synthesize_voice_wav(sc["narration"], sc_wav, voice=voice, rate=rate)
+            ok, tts_dur, word_events, tts_error = synthesize_voice_wav(
+                sc["narration"], sc_wav, voice=voice, rate=rate,
+                engine=tts_engine, kokoro_voice=kokoro_voice)
             if ok and tts_dur > 0:
                 dur = tts_dur
-                sc["tts_engine"] = f"edge-tts ({voice}, rate={rate})"
+                sc["tts_engine"] = tts_error
             else:
                 write_wav_stereo(sc_wav, make_ambient_bed(duration=dur, pulse_times=[0.0]))
                 sc["tts_engine"] = "synthetic_fallback"
@@ -486,6 +522,20 @@ def produce_from_script(
         sc["beat_times"] = local_beats
 
         sc_mp4 = work_dir / f"scene_{idx:02d}_{sc['style_id']}.mp4"
+        media_rel = sc.get("media_path") or sc_params.get("media") or sc_params.get("media_path")
+        if media_rel or sc["style_id"] in MEDIA_STYLE_IDS:
+            if not media_rel:
+                raise ValueError(f"Scène {idx} ({sc['style_id']}) : media_path manquant dans le plan.")
+            media_p = Path(str(media_rel))
+            if not media_p.is_absolute():
+                base = media_base_dir or Path.cwd()
+                media_p = base / media_p
+            render_media_scene(media_p, sc_mp4, w, h, fps, dur,
+                               audio_wav=padded_wav, params=sc_params, skin=skin,
+                               style_id=sc["style_id"])
+            scene_files.append(sc_mp4)
+            actual_total_dur += dur
+            continue
         render_single_style(
             sc["style_id"],
             sc_mp4,
@@ -590,7 +640,11 @@ def main() -> None:
     ap.add_argument("--list-styles", action="store_true", help="Liste les 41 styles et quitte")
     ap.add_argument("--logo", default=None, help="Logo PNG à incruster en haut à droite")
     ap.add_argument("--outro-text", default=None, help="Texte de la scène de fin (mode script)")
-    ap.add_argument("--voice", default="fr-FR-RemyMultilingualNeural", help="Voix Edge-TTS")
+    ap.add_argument("--voice", default=DEFAULT_EDGE_VOICE, help="Voix Edge-TTS (repli)")
+    ap.add_argument("--tts-engine", choices=["auto", "kokoro", "piper", "edge"], default="auto",
+                    help="auto = Kokoro local > Piper > Edge-TTS Rémy")
+    ap.add_argument("--kokoro-voice", default=DEFAULT_KOKORO_VOICE, help="Voix Kokoro (ff_siwis = français)")
+    ap.add_argument("--media-dir", default=None, help="Dossier de base des media_path du plan")
     ap.add_argument("--rate", default="+8%", help="Vitesse Edge-TTS, ex. +8%% ou -10%%")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -611,6 +665,8 @@ def main() -> None:
             use_tts=not args.no_tts, plan_override=pl, burn_subtitles=not args.no_subs,
             music_path=music_p, beat_sync=use_beat_sync, skin=args.skin,
             voice=args.voice, rate=args.rate, logo_path=logo_p, outro_text=args.outro_text,
+            tts_engine=args.tts_engine, kokoro_voice=args.kokoro_voice,
+            media_base_dir=Path(args.media_dir) if args.media_dir else Path(args.plan).resolve().parent,
         )
     elif args.script:
         sp = Path(args.script)
@@ -620,6 +676,8 @@ def main() -> None:
             use_tts=not args.no_tts, burn_subtitles=not args.no_subs,
             music_path=music_p, beat_sync=use_beat_sync, skin=args.skin,
             voice=args.voice, rate=args.rate, logo_path=logo_p, outro_text=args.outro_text,
+            tts_engine=args.tts_engine, kokoro_voice=args.kokoro_voice,
+            media_base_dir=Path(args.media_dir) if args.media_dir else None,
         )
     elif args.style:
         custom = {}

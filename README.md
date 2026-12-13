@@ -22,7 +22,7 @@ Moteur de **motion design programmatique local, modulaire et déterministe** pou
 - **`python/render_html_frames.py`** : Pont déterministe Playwright Chromium → pipe FFmpeg (`h264_nvenc` si GPU NVIDIA disponible, sinon `libx264`).
 - **`python/script_director.py`** : Analyse un script texte, segmente les idées et sélectionne les styles avec règle anti-répétition.
 - **`python/audio_sfx.py`** & **`audio_beat_sync.py`** : Synthèse locale de nappes/SFX (whoosh, pop) et détection de rythme (`librosa`).
-- **`python/ab_studio.py`** : Chef d'orchestre CLI unifié (style unitaire ou vidéo complète avec Edge-TTS).
+- **`python/ab_studio.py`** : Chef d'orchestre CLI unifié (style unitaire ou vidéo complète avec voix Kokoro locale (repli Edge-TTS)).
 - **`python/qc_verify.py`** : Contrôle qualité post-rendu via FFprobe + détection de frames noires/figées + planches de prévisualisation JPG.
 
 ---
@@ -105,7 +105,7 @@ python tests/test_studio.py
 - `ab-motion --list-styles` liste le catalogue ; un `--style` inconnu
   suggère les IDs proches.
 - Ratios `9:16`, `16:9`, `1:1`, `4:5` ; export sous-titres **SRT/VTT**
-  à côté du MP4 ; `--logo`, `--outro-text`, `--voice`/`--rate` Edge-TTS.
+  à côté du MP4 ; `--logo`, `--outro-text`, `--tts-engine auto|kokoro|piper|edge`, `--kokoro-voice`, `--voice`/`--rate`, médias réels/B-roll/articles via `media_path` (voir `docs/voix-et-medias-reels.md`).
 - Exemples : `examples/demo_script.txt`, `examples/artisan_script.txt`,
   `examples/condense_ia_script.txt`.
 

@@ -2,6 +2,16 @@
 
 ## Non publié (améliorations locales, en attente de validation avant push)
 
+### Voix naturelle + médias réels (audit démo v0.3.0, 2026-12-13)
+- TTS `--tts-engine auto` : Kokoro local (Apache 2.0, `ff_siwis`) > Piper
+  local > Edge-TTS Rémy > synthétique signalé. Modèle Kokoro téléchargé une
+  fois dans `~/.cache/ab-motion/kokoro`, jamais commité.
+- Médias réels : scènes `media_broll` / `media_pan_zoom` / `article_zoom`
+  via `media_path` (image Ken Burns, vidéo B-roll bouclée muette, capture
+  d'article zoomée, titre + crédit affichés). Voir `docs/voix-et-medias-reels.md`.
+- `script_director` : styles `artisan_*` réservés aux scripts artisan/tarif
+  (corrige le prix promo sur phrase réseaux neuronaux de la démo v0.3.0).
+
 ### Vague 1 — corrections critiques
 - Police TTF libre DejaVu embarquée (`assets/fonts/`, licence incluse),
   résolution multi-OS assets → Linux/macOS/Windows, plus de repli bitmap ;
