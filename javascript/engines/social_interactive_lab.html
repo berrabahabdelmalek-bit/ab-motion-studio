@@ -196,6 +196,26 @@
   try { params = JSON.parse(qs.get('params') || '{}'); } catch (_) {}
 
   if (w > h) document.body.classList.add('landscape');
+  // Skin global (vague 3) : palette + police via variables CSS
+  const skinPal = params.skin_palette || null;
+  if (skinPal) {
+    const root = document.documentElement.style;
+    root.setProperty('--skin-bg', skinPal.bg);
+    root.setProperty('--skin-surface', skinPal.surface);
+    root.setProperty('--skin-text', skinPal.text);
+    root.setProperty('--skin-muted', skinPal.muted);
+    root.setProperty('--skin-accent', skinPal.accent);
+    root.setProperty('--skin-accent2', skinPal.accent2);
+    root.setProperty('--accent', skinPal.accent);
+    document.body.style.background = skinPal.bg;
+    document.body.style.color = skinPal.text;
+    document.body.style.fontFamily = skinPal.font_family === 'mono'
+      ? "'DejaVu Sans Mono', Consolas, monospace"
+      : skinPal.font_family === 'serif'
+        ? "'DejaVu Serif', Georgia, serif"
+        : "'Inter', 'DejaVu Sans', sans-serif";
+  }
+
   const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   const stepIdx = parseInt(params.step || '1', 10);

@@ -94,6 +94,26 @@
   try { params = JSON.parse(qs.get('params') || '{}'); } catch (_) {}
 
   if (h > w) document.body.classList.add('vertical');
+  // Skin global (vague 3) : palette + police via variables CSS
+  const skinPal = params.skin_palette || null;
+  if (skinPal) {
+    const root = document.documentElement.style;
+    root.setProperty('--skin-bg', skinPal.bg);
+    root.setProperty('--skin-surface', skinPal.surface);
+    root.setProperty('--skin-text', skinPal.text);
+    root.setProperty('--skin-muted', skinPal.muted);
+    root.setProperty('--skin-accent', skinPal.accent);
+    root.setProperty('--skin-accent2', skinPal.accent2);
+    root.setProperty('--accent', skinPal.accent);
+    document.body.style.background = skinPal.bg;
+    document.body.style.color = skinPal.text;
+    document.body.style.fontFamily = skinPal.font_family === 'mono'
+      ? "'DejaVu Sans Mono', Consolas, monospace"
+      : skinPal.font_family === 'serif'
+        ? "'DejaVu Serif', Georgia, serif"
+        : "'Inter', 'DejaVu Sans', sans-serif";
+  }
+
   const accent = params.accent || '#D97757';
   document.documentElement.style.setProperty('--accent', accent);
 
@@ -134,7 +154,7 @@
   function drawLivingBg(t) {
     const be = beatEnergy(t);
     bctx.clearRect(0, 0, w, h);
-    bctx.fillStyle = bgLightMode ? '#F4F1EA' : '#0B0D12';
+    bctx.fillStyle = skinPal ? skinPal.bg : (bgLightMode ? '#F4F1EA' : '#0B0D12');
     bctx.fillRect(0, 0, w, h);
 
     // Ambient breathing radial glow (pulsed on librosa beats)
@@ -330,7 +350,7 @@
           <div class="h1" style="font-size:${h>w?'46px':'54px'};">${esc(title)}</div>
           <div style="margin-top:26px;display:grid;grid-template-columns:repeat(${h>w?1:3},1fr);gap:16px;">
             <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #D97757;"><div style="font-weight:800;font-size:24px;">01. Script</div><div style="color:#A1A1AA;margin-top:6px;">Analyse contextuelle</div></div>
-            <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #38BDF8;"><div style="font-weight:800;font-size:24px;">02. Moteurs</div><div style="color:#A1A1AA;margin-top:6px;">37 styles modulaires</div></div>
+            <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #38BDF8;"><div style="font-weight:800;font-size:24px;">02. Moteurs</div><div style="color:#A1A1AA;margin-top:6px;">41 styles modulaires</div></div>
             <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #10B981;"><div style="font-weight:800;font-size:24px;">03. Export</div><div style="color:#A1A1AA;margin-top:6px;">NVENC 1080p MP4</div></div>
           </div>
         </div>

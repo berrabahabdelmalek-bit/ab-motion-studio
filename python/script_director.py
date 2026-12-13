@@ -2,7 +2,7 @@
 """
 Intelligence de sélection cinématographique — AB Motion Studio.
 Analyse un script de narration, segmente les idées, détecte sujet / émotion / type d'info /
-importance, choisit le meilleur style parmi les 37 modèles du catalogue avec anti-répétition, et génère
+importance, choisit le meilleur style parmi les 41 modèles du catalogue avec anti-répétition, et génère
 un plan de production JSON prêt pour ab_studio.py.
 """
 from __future__ import annotations

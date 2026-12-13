@@ -194,3 +194,69 @@ CAPCUT_SUBTITLE_CONFIG = {
     "highlight_color_ass": "&H0000E6FF&",
     "flash_max_duration_sec": 0.08,
 }
+
+
+# --- Skins globaux (vague 3) -------------------------------------------------
+# Un skin pilote palette + famille de police + couleurs de sous-titres.
+# Moteurs Python : palette appliquée aux dessins. Moteurs HTML : variables
+# CSS --skin-* + accent transmis dans params. Sous-titres ASS : couleurs et
+# police du skin.
+SKINS = {
+    "condense-ia": {
+        "label": "Condensé IA (sombre terracotta/émeraude)",
+        "bg": "#121316", "surface": "#1C1F26", "text": "#F4F1EA",
+        "muted": "#A1A1AA", "accent": "#D97757", "accent2": "#10B981",
+        "highlight": "#FACC15", "font_family": "sans",
+    },
+    "clair-pro": {
+        "label": "Clair pro (fond clair, bleu professionnel)",
+        "bg": "#F7F8FA", "surface": "#FFFFFF", "text": "#18181B",
+        "muted": "#52525B", "accent": "#1D4ED8", "accent2": "#0F766E",
+        "highlight": "#B45309", "font_family": "sans",
+    },
+    "neon": {
+        "label": "Néon (cyan/magenta sur noir bleuté, mono)",
+        "bg": "#050510", "surface": "#101024", "text": "#E0F7FF",
+        "muted": "#8B9DC3", "accent": "#00C2E8", "accent2": "#FF2E97",
+        "highlight": "#B6E800", "font_family": "mono",
+    },
+    "papier": {
+        "label": "Papier (crème, serif, ocre/olive)",
+        "bg": "#F4F1EA", "surface": "#FFFDF6", "text": "#292524",
+        "muted": "#78716C", "accent": "#B45309", "accent2": "#4D7C0F",
+        "highlight": "#9A3412", "font_family": "serif",
+    },
+    "artisan-beige": {
+        "label": "Artisan beige (beige chaud, brun/sauge)",
+        "bg": "#EFE6D8", "surface": "#FBF6EC", "text": "#3E2F23",
+        "muted": "#7A6A58", "accent": "#9A3412", "accent2": "#5B7553",
+        "highlight": "#A16207", "font_family": "sans",
+    },
+}
+DEFAULT_SKIN = "condense-ia"
+
+
+def get_skin(name: str | None) -> dict:
+    key = name or DEFAULT_SKIN
+    if key not in SKINS:
+        import difflib
+
+        close = difflib.get_close_matches(key, list(SKINS), n=2, cutoff=0.4)
+        hint = f" Skins proches : {', '.join(close)}." if close else ""
+        raise ValueError(f"Skin inconnu : {key!r}. Skins : {', '.join(SKINS)}.{hint}")
+    return {"id": key, **SKINS[key]}
+
+
+def hex_to_rgb(value: str) -> tuple[int, int, int]:
+    value = value.lstrip("#")
+    return tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def skin_palette_rgb(skin: dict) -> dict[str, tuple[int, int, int]]:
+    return {k: hex_to_rgb(skin[k]) for k in
+            ("bg", "surface", "text", "muted", "accent", "accent2", "highlight")}
+
+
+def hex_to_ass(value: str) -> str:
+    r, g, b = hex_to_rgb(value)
+    return f"&H00{b:02X}{g:02X}{r:02X}"

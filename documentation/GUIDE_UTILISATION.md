@@ -35,7 +35,7 @@ un fallback synthétique est utilisé et **signalé** dans le JSON de résultat
 
 ## 2. Architecture
 
-- `templates/styles_catalog.json` : catalogue officiel des **37 styles**
+- `templates/styles_catalog.json` : catalogue officiel des **41 styles**
   (paramètres, mots-clés, émotions, priorités).
 - `python/`
   - `ab_studio.py` : orchestrateur CLI unifié (style unitaire ou vidéo
@@ -70,7 +70,7 @@ Produire une vidéo complète depuis un script (voix + motion + SFX + QC) :
 ab-motion --script examples/demo_script.txt --ratio 9:16 --out renders/ma_video.mp4
 ```
 
-Rendre un style unitaire parmi les 37 modèles :
+Rendre un style unitaire parmi les 41 modèles :
 
 ```bash
 ab-motion --style 3d_cinematic --ratio 16:9 --duration 5 \
@@ -96,6 +96,11 @@ python python/script_director.py --script examples/demo_script.txt --out renders
 | `--no-subs` | — | Ne pas brûler les sous-titres ASS |
 | `--no-beat-sync` | — | Désactiver l'alignement sur les beats |
 | `--music` | chemin WAV/MP3 | Piste musicale pour mixage et beat-sync |
+| `--skin` | `condense-ia`, `clair-pro`, `neon`, `papier`, `artisan-beige` | Palette + police + sous-titres |
+| `--list-styles` | — | Liste les 41 styles et quitte |
+| `--logo` | chemin PNG | Logo incrusté en haut à droite |
+| `--outro-text` | texte | Scène de fin (mode script) |
+| `--voice` / `--rate` | voix Edge-TTS / ex. `+8%` | Voix et vitesse de narration |
 | `--out` | chemin `.mp4` | Fichier de sortie (dossier créé si besoin) |
 
 Un script vide, un ratio inconnu ou des bornes dépassées produisent une
@@ -106,11 +111,13 @@ erreur claire avant tout rendu.
 À côté du MP4, vous trouverez : le plan JSON (`<nom>.plan.json` en mode
 script), un dossier `previews/` (images de contrôle) et, dans la sortie
 console, le rapport QC en JSON : résolution, fps, durée, niveau audio,
-`warnings` éventuels (fallback TTS, beat-sync indisponible, clipping…).
+`warnings` éventuels (fallback TTS, beat-sync indisponible, clipping…),
+ainsi que les sous-titres `<nom>.srt` et `<nom>.vtt` réutilisables.
+Galerie des styles : `docs/styles.md`.
 
 ## 6. Tests
 
 ```bash
 python -m unittest discover -s tests -p "test_unit_ci.py" -v   # rapide, hors réseau
-python tests/test_studio.py                                    # E2E complet (37 styles + démo TTS)
+python tests/test_studio.py                                    # E2E complet (41 styles + démo TTS)
 ```

@@ -3,7 +3,7 @@ name: ab-motion-studio
 description: >-
   Chef d'orchestre cinématographique et moteur de production Video Motion
   100 % gratuit et déterministe pour YouTube (16:9), Shorts/TikTok/Reels (9:16)
-  et rendu local. Couvre 37 styles d'animation via Python (NumPy/Pillow/OpenCV/librosa),
+  et rendu local. Couvre 41 styles d'animation via Python (NumPy/Pillow/OpenCV/librosa),
   HTML5/CSS/SVG+GSAP+Lottie+Tweakpane, WebGL Three.js+GLSL+three.quarks, Openverse Audio
   et FFmpeg NVENC.
 ---
@@ -13,13 +13,13 @@ description: >-
 Ce skill pilote la bibliothèque locale située dans :
 `.`
 
-Il complète `studio-video-ultime` en remplaçant les diapositives statiques par **37 styles de Video Motion** modulaires, paramétrables, synchronisés à l'audio et vérifiés automatiquement.
+Il complète `studio-video-ultime` en remplaçant les diapositives statiques par **41 styles de Video Motion** modulaires, paramétrables, synchronisés à l'audio et vérifiés automatiquement.
 
 ## Architecture des moteurs (100 % gratuite, déterministe, zéro abonnement)
 
 1. **Moteur Python Procédural & Audio (`python/engines/python_motion.py`, `python/audio_openverse.py`, `python/audio_beat_sync.py`)**
    - Pillow + NumPy + OpenCV + `librosa` (détection BPM, beats, onsets et enveloppe RMS frame-par-frame) + **Openverse API** (SFX/musiques CC0/PDM/CC-BY sans clé API) + FFmpeg `h264_nvenc` si GPU NVIDIA utilisable, sinon `libx264`.
-   - Styles : `infographies_animees`, `split_screen`, `speed_ramp`, `parallax_25d`, `dynamic_captions`, `film_look`, `audio_reactive`.
+   - Styles : `infographies_animees`, `split_screen`, `speed_ramp`, `parallax_25d`, `dynamic_captions`, `film_look`, `audio_reactive`, 12 hooks et 4 styles artisans (`artisan_avant_apres`, `artisan_avis_client`, `artisan_prix_promo`, `artisan_carte_locale`). Skins globaux `--skin` : `condense-ia`, `clair-pro`, `neon`, `papier`, `artisan-beige`.
 2. **Moteur 2D Vectoriel & Typographie (`javascript/engines/motion_2d_lab.html`)**
    - HTML5 / SVG / Canvas 2D + `GSAP` local + `Lottie` (`lottie.min.js`, piloté de façon déterministe via `params.lottie_json` / `params.lottie_data`) + `Tweakpane` (`?preview=1` pour calibration temps réel) + courbes Disney (`window.AB_EASINGS`) + runtime `clip` (`assets/vendor/clip/`), capturé image par image via Playwright Chromium (`render_html_frames.py`, jamais `record_video_dir`).
    - Styles : `kinetic_typography`, `futuristic_hud`, `minimal_motion`, `glitch_effect`, `whiteboard`, `paper_cut`, `flat_design`, `animated_maps`, `scientific_motion`.

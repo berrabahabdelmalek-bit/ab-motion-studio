@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Suite de validation complète AB Motion Studio :
-  1) Vérifie le catalogue des 37 styles (unicité, moteurs, paramètres)
+  1) Vérifie le catalogue des 41 styles (unicité, moteurs, paramètres)
   2) Vérifie script_director (segmentation, sélection contextuelle, anti-répétition)
-  3) Rend et vérifie les 37 styles (previews + FFprobe + détection de mouvement)
+  3) Rend et vérifie les 41 styles (previews + FFprobe + détection de mouvement)
   4) Produit une vidéo complète multi-scènes 9:16 (TikTok/Shorts) avec voix Edge-TTS Rémy + SFX
 """
 from __future__ import annotations
@@ -31,9 +31,9 @@ La règle d'or est simple : chaque phrase déclenche l'animation adaptée au ryt
 def main() -> None:
     cat = json.loads((ROOT / "templates" / "styles_catalog.json").read_text(encoding="utf-8"))
     styles = cat["styles"]
-    assert len(styles) == 37, f"Attendu 37 styles, trouvé {len(styles)}"
+    assert len(styles) == 41, f"Attendu 41 styles, trouvé {len(styles)}"
     ids = [s["id"] for s in styles]
-    assert len(set(ids)) == 37, "Doublons d'IDs dans styles_catalog.json"
+    assert len(set(ids)) == 41, "Doublons d'IDs dans styles_catalog.json"
 
     # 1. Test Script Director anti-repetition
     plan = build_production_plan(DEMO_SCRIPT)
@@ -43,8 +43,8 @@ def main() -> None:
         assert a != b, f"Répétition consécutive détectée : {a}"
     print(f"[OK] Script Director: {len(chosen_ids)} scènes -> {chosen_ids}")
 
-    # 2. Render & QC all 37 styles (1.5s @ 30 FPS each in 16:9 for full library verification)
-    lib_dir = ROOT / "renders" / "library_37"
+    # 2. Render & QC all 41 styles (1.5s @ 30 FPS each in 16:9 for full library verification)
+    lib_dir = ROOT / "renders" / "library_41"
     lib_dir.mkdir(parents=True, exist_ok=True)
     lib_results = []
     t_all = time.perf_counter()
@@ -58,9 +58,9 @@ def main() -> None:
         qc["engine"] = st["engine"]
         qc["render_s"] = round(time.perf_counter() - t0, 2)
         lib_results.append(qc)
-        print(f"[OK] {st['index']:02d}/37 {sid} ({st['engine']}) en {qc['render_s']}s")
+        print(f"[OK] {st['index']:02d}/41 {sid} ({st['engine']}) en {qc['render_s']}s")
 
-    print(f"Bibliothèque 37 styles validée en {round(time.perf_counter() - t_all, 1)}s")
+    print(f"Bibliothèque 41 styles validée en {round(time.perf_counter() - t_all, 1)}s")
 
     # 3. Full E2E Demo Video (9:16 TikTok/Shorts with Edge-TTS Rémy + SFX + Multi-Engine Assembly)
     demo_out = ROOT / "renders" / "DEMO_AB_MOTION_9x16.mp4"

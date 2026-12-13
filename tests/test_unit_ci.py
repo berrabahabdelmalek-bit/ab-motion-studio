@@ -27,11 +27,11 @@ from script_director import FORBIDDEN_VISUAL_TYPES, build_production_plan, choos
 
 
 class TestABMotionUnit(unittest.TestCase):
-    def test_catalog_has_37_unique_styles(self) -> None:
+    def test_catalog_has_41_unique_styles(self) -> None:
         cat = json.loads((ROOT / "templates" / "styles_catalog.json").read_text(encoding="utf-8"))
         styles = cat["styles"]
-        self.assertEqual(len(styles), 37)
-        self.assertEqual(len({s["id"] for s in styles}), 37)
+        self.assertEqual(len(styles), 41)
+        self.assertEqual(len({s["id"] for s in styles}), 41)
 
     def test_script_director_no_consecutive_duplicates(self) -> None:
         script = (
@@ -129,6 +129,52 @@ class TestABMotionUnit(unittest.TestCase):
 
         self.assertIsInstance(has_nvenc(), bool)
         self.assertEqual(has_nvenc.cache_info().hits >= 0, True)
+
+    def test_skins_exist_and_validate(self) -> None:
+        from motion_common import SKINS, get_skin
+
+        self.assertEqual(set(SKINS), {"condense-ia", "clair-pro", "neon", "papier", "artisan-beige"})
+        for name in SKINS:
+            skin = get_skin(name)
+            self.assertIn(skin["font_family"], ("sans", "mono", "serif"))
+        with self.assertRaises(ValueError):
+            get_skin("skin-inexistant")
+
+    def test_artisan_styles_in_catalog_and_engine(self) -> None:
+        sys.path.insert(0, str(ROOT / "python" / "engines"))
+        from artisan_presets import ARTISAN_STYLE_IDS
+
+        cat = json.loads((ROOT / "templates" / "styles_catalog.json").read_text(encoding="utf-8"))
+        by_id = {s["id"]: s for s in cat["styles"]}
+        for sid in ARTISAN_STYLE_IDS:
+            self.assertIn(sid, by_id)
+            self.assertEqual(by_id[sid]["engine"], "python")
+
+    def test_srt_vtt_export(self) -> None:
+        from ab_studio import export_subtitle_files, subtitle_cues
+
+        groups = [[{"text": w, "start": i * 0.4, "end": i * 0.4 + 0.35}
+                   for i, w in enumerate("bonjour le monde entier ici".split())]]
+        cues = subtitle_cues(groups)
+        with tempfile.TemporaryDirectory() as tmp:
+            files = export_subtitle_files(cues, Path(tmp) / "video.mp4")
+            srt = Path(files["subtitles_srt"]).read_text(encoding="utf-8")
+            vtt = Path(files["subtitles_vtt"]).read_text(encoding="utf-8")
+        self.assertIn("00:00:00,000 -->", srt)
+        self.assertIn("bonjour", srt)
+        self.assertTrue(vtt.startswith("WEBVTT"))
+        self.assertIn("00:00:00.000 -->", vtt)
+
+    def test_list_styles_covers_catalog(self) -> None:
+        from ab_studio import list_styles
+
+        listing = list_styles()
+        self.assertEqual(len(listing.splitlines()), 41)
+        self.assertIn("artisan_prix_promo", listing)
+
+    def test_gallery_docs_exist(self) -> None:
+        self.assertTrue((ROOT / "docs" / "styles.md").exists())
+        self.assertEqual(len(list((ROOT / "docs" / "gallery").glob("*.png"))), 41)
 
     def test_python_motion_render_smoke(self) -> None:
         self.assertTrue(callable(render_python_style))

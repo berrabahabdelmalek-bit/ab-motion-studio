@@ -2,7 +2,7 @@
 """
 AB Motion Studio — Chef d'orchestre unifié (CLI).
 Permet :
-  1) Le rendu unitaire de n'importe lequel des 37 styles (--style <id>)
+  1) Le rendu unitaire de n'importe lequel des 41 styles (--style <id>)
   2) La production automatique d'un film multi-scènes depuis un script (--script <fichier.txt>)
      avec voix-off Edge-TTS Rémy (fallback synthétique), SFX, assemblage FFmpeg et QC automatique.
 """
@@ -25,8 +25,11 @@ sys.path.insert(0, str(ROOT / "python" / "engines"))
 from motion_common import (
     ASS_FONT_NAMES,
     CAPCUT_SUBTITLE_CONFIG,
+    SKINS,
     ass_filter_arg,
     get_logger,
+    get_skin,
+    hex_to_ass,
     load_catalog,
     resolve_dimensions,
     validate_duration,
@@ -68,6 +71,8 @@ def render_single_style(
     run_qc: bool = True,
     engine_override: str | None = None,
     beat_sync: bool = True,
+    skin: str | None = None,
+    logo_path: Path | None = None,
 ) -> dict:
     validate_fps(fps)
     if duration is not None:
@@ -82,6 +87,12 @@ def render_single_style(
     merged_params = dict(meta.get("params", {}))
     if params:
         merged_params.update(params)
+    skin_data = get_skin(skin or merged_params.get("skin"))
+    merged_params["skin"] = skin_data["id"]
+    merged_params["skin_palette"] = {k: skin_data[k] for k in
+        ("bg", "surface", "text", "muted", "accent", "accent2", "highlight", "font_family")}
+    if skin:  # un skin explicite pilote aussi l'accent des moteurs HTML
+        merged_params["accent"] = skin_data["accent"]
 
     # Ensure an audio bed exists if none provided
     tmp_wav = None
@@ -122,14 +133,80 @@ def render_single_style(
 
     if tmp_wav and tmp_wav.exists():
         tmp_wav.unlink(missing_ok=True)
+    if logo_path is not None:
+        apply_logo(out_mp4, logo_path)
 
     if run_qc:
         # Previews à côté de la sortie, jamais dans le dépôt installé (M8).
         qc = verify_render(out_mp4, out_mp4.parent / "previews", w, h, fps,
                            expected_duration_s=dur)
         qc["warnings"] = warnings + qc.get("warnings", [])
+        qc["skin"] = skin_data["id"]
         return qc
-    return {"file": out_mp4.name, "width": w, "height": h, "fps": fps, "warnings": warnings}
+    return {"file": out_mp4.name, "width": w, "height": h, "fps": fps, "warnings": warnings, "skin": skin_data["id"]}
+
+
+
+def apply_logo(mp4_path: Path, logo_path: Path) -> Path:
+    """Incruste un logo en haut à droite (ré-encodage FFmpeg)."""
+    if not logo_path.exists():
+        raise ValueError(f"Logo introuvable : {logo_path}")
+    tmp = mp4_path.with_suffix(".logo.mp4")
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(mp4_path), "-i", str(logo_path),
+         "-filter_complex", "[1:v]scale=180:-1[logo];[0:v][logo]overlay=W-w-36:36[v]",
+         "-map", "[v]", "-map", "0:a?", *vcodec_args(), "-pix_fmt", "yuv420p",
+         "-c:a", "copy", "-movflags", "+faststart", str(tmp)],
+        capture_output=True, check=True,
+    )
+    tmp.replace(mp4_path)
+    return mp4_path
+
+
+def _fmt_srt_time(sec: float, sep: str = ",") -> str:
+    sec = max(0.0, sec)
+    ms = int(round((sec - int(sec)) * 1000))
+    s = int(sec)
+    if ms >= 1000:
+        s += 1
+        ms = 0
+    return f"{s // 3600:02d}:{(s % 3600) // 60:02d}:{s % 60:02d}{sep}{ms:03d}"
+
+
+def subtitle_cues(scene_word_groups: list[list[dict]], fallback_scenes: list[dict] | None = None) -> list[dict]:
+    """Cues SRT/VTT : groupes de mots TTS si dispo, sinon narration par scène."""
+    cues: list[dict] = []
+    for group in scene_word_groups:
+        for i in range(0, len(group), 5):
+            chunk = group[i : i + 5]
+            cues.append({"start": chunk[0]["start"], "end": chunk[-1]["end"] + 0.08,
+                         "text": " ".join(w["text"] for w in chunk)})
+    if not cues and fallback_scenes:
+        for sc in fallback_scenes:
+            start = float(sc.get("start_s", 0.0))
+            cues.append({"start": start, "end": start + float(sc.get("duration_s", 2.0)),
+                         "text": str(sc.get("narration", "")).strip()})
+    return [c for c in cues if c["text"]]
+
+
+def export_subtitle_files(cues: list[dict], out_mp4: Path) -> dict:
+    """Écrit <sortie>.srt et <sortie>.vtt à côté du MP4."""
+    srt = out_mp4.with_suffix(".srt")
+    vtt = out_mp4.with_suffix(".vtt")
+    srt.write_text("".join(
+        f"{i}\n{_fmt_srt_time(c['start'])} --> {_fmt_srt_time(c['end'])}\n{c['text']}\n\n"
+        for i, c in enumerate(cues, 1)), encoding="utf-8")
+    vtt.write_text("WEBVTT\n\n" + "".join(
+        f"{_fmt_srt_time(c['start'], '.')} --> {_fmt_srt_time(c['end'], '.')}\n{c['text']}\n\n"
+        for c in cues), encoding="utf-8")
+    return {"subtitles_srt": str(srt), "subtitles_vtt": str(vtt)}
+
+
+def list_styles() -> str:
+    lines = []
+    for st in load_catalog()["styles"]:
+        lines.append(f"{st['index']:02d}  {st['id']:<28} {st['engine']:<10} {st['name']}")
+    return "\n".join(lines)
 
 
 async def _tts_edge(text: str, out_mp3: Path, voice: str = "fr-FR-RemyMultilingualNeural", rate: str = "+8%") -> list[dict]:
@@ -151,12 +228,12 @@ async def _tts_edge(text: str, out_mp3: Path, voice: str = "fr-FR-RemyMultilingu
     return word_events
 
 
-def synthesize_voice_wav(text: str, out_wav: Path) -> tuple[bool, float, list[dict], str | None]:
-    """Tente Edge-TTS Rémy -> WAV 48 kHz stéréo + WordBoundary timings exacts."""
+def synthesize_voice_wav(text: str, out_wav: Path, voice: str = "fr-FR-RemyMultilingualNeural", rate: str = "+8%") -> tuple[bool, float, list[dict], str | None]:
+    """Tente Edge-TTS (voix/rate configurables) -> WAV 48 kHz + timings WordBoundary."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     mp3_tmp = out_wav.with_suffix(".mp3")
     try:
-        word_events = asyncio.run(_tts_edge(text, mp3_tmp))
+        word_events = asyncio.run(_tts_edge(text, mp3_tmp, voice=voice, rate=rate))
         subprocess.run(
             [
                 "ffmpeg", "-y", "-i", str(mp3_tmp),
@@ -191,13 +268,18 @@ def _fmt_ass_time(sec: float) -> str:
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 
-def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, width: int, height: int) -> None:
+def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, width: int, height: int, skin: str | None = None) -> None:
     """Génère des sous-titres CapCut Gros + Dynamique + Centré (2-3 mots max, contour net, y≈0.64)."""
     is_v = height > width
     font_size = CAPCUT_SUBTITLE_CONFIG["font_size_vertical"] if is_v else CAPCUT_SUBTITLE_CONFIG["font_size_horizontal"]
     margin_v = int(height * (1.0 - CAPCUT_SUBTITLE_CONFIG["y_position_ratio"])) if is_v else 60
     margin_lr = 60 if is_v else 120
     stroke_px = CAPCUT_SUBTITLE_CONFIG["stroke_px"]
+    skin_data = get_skin(skin)
+    ass_font = ASS_FONT_NAMES[skin_data["font_family"]]
+    primary = hex_to_ass(skin_data["text"])
+    secondary = hex_to_ass(skin_data["highlight"])
+    outline = hex_to_ass(skin_data["bg"])
     header = (
         "[Script Info]\n"
         "ScriptType: v4.00+\n"
@@ -207,7 +289,7 @@ def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, widt
         "[V4+ Styles]\n"
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Default,{ASS_FONT_NAMES['sans']},{font_size},&H00FFFFFF,&H0000E6FF,&H00060B14,&H80000000,-1,0,0,0,100,100,0,0,1,{stroke_px},4,2,{margin_lr},{margin_lr},{margin_v},1\n\n"
+        f"Style: Default,{ass_font},{font_size},{primary},{secondary},{outline},&H80000000,-1,0,0,0,100,100,0,0,1,{stroke_px},4,2,{margin_lr},{margin_lr},{margin_v},1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -224,7 +306,7 @@ def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, widt
                 for j, w in enumerate(grp):
                     txt = w["text"].replace("{", "(").replace("}", ")").upper() if is_v else w["text"].replace("{", "(").replace("}", ")")
                     if j == active_idx:
-                        parts.append(r"{\c&H00E6FF&\b1}" + txt + r"{\c&HFFFFFF&}")
+                        parts.append(r"{\c" + secondary + r"&\b1}" + txt + r"{\c" + primary + r"&}")
                     else:
                         parts.append(txt)
                 lines.append(f"Dialogue: 0,{st},{en},Default,,0,0,0,,{pop_tag}{' '.join(parts)}")
@@ -271,6 +353,11 @@ def produce_from_script(
     burn_subtitles: bool = True,
     music_path: Path | None = None,
     beat_sync: bool = True,
+    skin: str | None = None,
+    voice: str = "fr-FR-RemyMultilingualNeural",
+    rate: str = "+8%",
+    logo_path: Path | None = None,
+    outro_text: str | None = None,
 ) -> dict:
     w, h = resolve_dimensions(ratio)
     validate_fps(fps)
@@ -293,10 +380,10 @@ def produce_from_script(
         word_events: list[dict] = []
 
         if use_tts:
-            ok, tts_dur, word_events, tts_error = synthesize_voice_wav(sc["narration"], sc_wav)
+            ok, tts_dur, word_events, tts_error = synthesize_voice_wav(sc["narration"], sc_wav, voice=voice, rate=rate)
             if ok and tts_dur > 0:
                 dur = tts_dur
-                sc["tts_engine"] = "edge-tts (fr-FR-RemyMultilingualNeural)"
+                sc["tts_engine"] = f"edge-tts ({voice}, rate={rate})"
             else:
                 write_wav_stereo(sc_wav, make_ambient_bed(duration=dur, pulse_times=[0.0]))
                 sc["tts_engine"] = "synthetic_fallback"
@@ -410,9 +497,22 @@ def produce_from_script(
             run_qc=False,
             engine_override=sc.get("engine"),
             beat_sync=False,
+            skin=skin,
         )
         scene_files.append(sc_mp4)
         actual_total_dur += dur
+
+    if outro_text:
+        outro_wav = work_dir / "outro_bed.wav"
+        write_wav_stereo(outro_wav, make_ambient_bed(duration=2.0, pulse_times=[0.0]))
+        outro_mp4 = work_dir / "scene_outro.mp4"
+        render_single_style(
+            "hook_conclusion", outro_mp4, ratio=ratio, fps=fps, duration=2.0,
+            params={"title": outro_text, "eyebrow": "OUTRO"},
+            audio_wav=outro_wav, run_qc=False, beat_sync=False, skin=skin,
+        )
+        scene_files.append(outro_mp4)
+        actual_total_dur += 2.0
 
     # Concatenate all scenes with filter_complex for exact A/V sync across mixed engines
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
@@ -424,7 +524,7 @@ def produce_from_script(
 
     ass_path = work_dir / "subtitles.ass"
     if burn_subtitles and scene_word_groups:
-        build_ass_subtitles(scene_word_groups, ass_path, w, h)
+        build_ass_subtitles(scene_word_groups, ass_path, w, h, skin=skin)
         fc = "".join(fc_parts) + f"concat=n={len(scene_files)}:v=1:a=1[vcat][a];[vcat]{ass_filter_arg(ass_path)}[v]"
     else:
         fc = "".join(fc_parts) + f"concat=n={len(scene_files)}:v=1:a=1[v][a]"
@@ -443,6 +543,10 @@ def produce_from_script(
         capture_output=True, check=True,
     )
 
+    if logo_path is not None:
+        apply_logo(out_mp4, logo_path)
+    sub_files = export_subtitle_files(
+        subtitle_cues(scene_word_groups, plan["scenes"]), out_mp4)
     plan["actual_total_duration_s"] = round(actual_total_dur, 2)
     plan["beat_sync"] = {
         "enabled": beat_sync,
@@ -461,13 +565,15 @@ def produce_from_script(
     qc["subtitles_burned"] = bool(burn_subtitles and scene_word_groups)
     qc["beat_sync"] = plan["beat_sync"]
     qc["warnings"] = warnings + qc.get("warnings", [])
+    qc["skin"] = get_skin(skin)["id"]
+    qc.update(sub_files)
     plan["warnings"] = qc["warnings"]
     return qc
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="AB Motion Studio — Moteur Unifié")
-    ap.add_argument("--style", help="ID d'un style parmi les 37 modèles du catalogue")
+    ap.add_argument("--style", help="ID d'un style parmi les 41 modèles du catalogue")
     ap.add_argument("--script", help="Chemin vers un script texte ou texte brut")
     ap.add_argument("--plan", help="Chemin vers un storyboard JSON personnalisé")
     ap.add_argument("--ratio", choices=["16:9", "9:16", "1:1", "4:5"], default="16:9")
@@ -479,10 +585,23 @@ def main() -> None:
     ap.add_argument("--no-beat-sync", action="store_true", help="Désactive l'alignement automatique sur les beats")
     ap.add_argument("--no-tts", action="store_true")
     ap.add_argument("--no-subs", action="store_true")
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--skin", choices=sorted(SKINS), default=None,
+                    help="Skin global (palette + police + sous-titres)")
+    ap.add_argument("--list-styles", action="store_true", help="Liste les 41 styles et quitte")
+    ap.add_argument("--logo", default=None, help="Logo PNG à incruster en haut à droite")
+    ap.add_argument("--outro-text", default=None, help="Texte de la scène de fin (mode script)")
+    ap.add_argument("--voice", default="fr-FR-RemyMultilingualNeural", help="Voix Edge-TTS")
+    ap.add_argument("--rate", default="+8%", help="Vitesse Edge-TTS, ex. +8%% ou -10%%")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
+    if args.list_styles:
+        print(list_styles())
+        return
+    if not args.out:
+        ap.error("--out est requis (sauf avec --list-styles)")
     out_path = Path(args.out)
+    logo_p = Path(args.logo) if args.logo else None
     music_p = Path(args.music) if args.music else None
     use_beat_sync = not args.no_beat_sync
     if args.plan:
@@ -490,7 +609,8 @@ def main() -> None:
         res = produce_from_script(
             "", out_path, ratio=args.ratio, fps=args.fps,
             use_tts=not args.no_tts, plan_override=pl, burn_subtitles=not args.no_subs,
-            music_path=music_p, beat_sync=use_beat_sync,
+            music_path=music_p, beat_sync=use_beat_sync, skin=args.skin,
+            voice=args.voice, rate=args.rate, logo_path=logo_p, outro_text=args.outro_text,
         )
     elif args.script:
         sp = Path(args.script)
@@ -498,7 +618,8 @@ def main() -> None:
         res = produce_from_script(
             txt, out_path, ratio=args.ratio, fps=args.fps,
             use_tts=not args.no_tts, burn_subtitles=not args.no_subs,
-            music_path=music_p, beat_sync=use_beat_sync,
+            music_path=music_p, beat_sync=use_beat_sync, skin=args.skin,
+            voice=args.voice, rate=args.rate, logo_path=logo_p, outro_text=args.outro_text,
         )
     elif args.style:
         custom = {}
@@ -510,6 +631,7 @@ def main() -> None:
         res = render_single_style(
             args.style, out_path, ratio=args.ratio, fps=args.fps, duration=args.duration,
             params=custom, audio_wav=music_p, beat_sync=use_beat_sync,
+            skin=args.skin, logo_path=logo_p,
         )
     else:
         raise SystemExit("Spécifiez --style, --script ou --plan")

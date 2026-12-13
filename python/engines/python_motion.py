@@ -24,7 +24,15 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from audio_sfx import make_ambient_bed, write_wav_stereo
-from motion_common import CAPCUT_SUBTITLE_CONFIG, load_font, validate_duration, validate_fps  # noqa: F401
+from motion_common import (  # noqa: F401
+    CAPCUT_SUBTITLE_CONFIG,
+    get_skin,
+    load_font,
+    skin_palette_rgb,
+    validate_duration,
+    validate_fps,
+)
+from artisan_presets import ARTISAN_STYLE_IDS, render_artisan_frame
 from hook_presets import HOOK_STYLE_IDS, render_hook_frame
 from render_html_frames import has_nvenc, vcodec_args  # noqa: F401
 
@@ -40,18 +48,25 @@ def ease_in_out(x: float) -> float:
 
 
 
-def build_grid_bg(w: int, h: int) -> Image.Image:
-    bg = Image.new("RGB", (w, h), (18, 19, 22))
+def _blend(a: tuple, b: tuple, ratio: float) -> tuple[int, int, int]:
+    return tuple(int(a[i] + (b[i] - a[i]) * ratio) for i in range(3))  # type: ignore[return-value]
+
+
+def build_grid_bg(w: int, h: int, palette: dict | None = None) -> Image.Image:
+    pal = palette or skin_palette_rgb(get_skin(None))
+    bg = Image.new("RGB", (w, h), pal["bg"])
     draw = ImageDraw.Draw(bg)
+    grid = _blend(pal["bg"], pal["text"], 0.10)
+    cross = _blend(pal["bg"], pal["text"], 0.35)
     step = 80
     for x in range(0, w, step):
-        draw.line([(x, 0), (x, h)], fill=(28, 30, 36), width=1)
+        draw.line([(x, 0), (x, h)], fill=grid, width=1)
     for y in range(0, h, step):
-        draw.line([(0, y), (w, y)], fill=(28, 30, 36), width=1)
+        draw.line([(0, y), (w, y)], fill=grid, width=1)
     for x in range(step, w, step * 2):
         for y in range(step, h, step * 2):
-            draw.line([(x - 5, y), (x + 5, y)], fill=(65, 70, 82), width=1)
-            draw.line([(x, y - 5), (x, y + 5)], fill=(65, 70, 82), width=1)
+            draw.line([(x - 5, y), (x + 5, y)], fill=cross, width=1)
+            draw.line([(x, y - 5), (x, y + 5)], fill=cross, width=1)
     return bg
 
 
@@ -82,10 +97,10 @@ def compute_audio_bands(wav_path: Path, fps: int, duration: float, n_bars: int =
     return bands
 
 
-def draw_badge(draw: ImageDraw.ImageDraw, x: int, y: int, text: str, color: tuple[int, int, int], font) -> None:
+def draw_badge(draw: ImageDraw.ImageDraw, x: int, y: int, text: str, color: tuple[int, int, int], font, surface: tuple[int, int, int] = (28, 31, 38)) -> None:
     bbox = draw.textbbox((0, 0), text, font=font)
     tw = bbox[2] - bbox[0]
-    draw.rounded_rectangle([(x, y), (x + tw + 34, y + 40)], radius=8, fill=(28, 31, 38), outline=color, width=2)
+    draw.rounded_rectangle([(x, y), (x + tw + 34, y + 40)], radius=8, fill=surface, outline=color, width=2)
     draw.text((x + 17, y + 8), text, font=font, fill=color)
 
 
@@ -129,17 +144,22 @@ def render_python_style(
         write_wav_stereo(own_wav, stereo)
         wav_path = own_wav
 
+    skin = get_skin(params.get("skin"))
+    pal = skin_palette_rgb(skin)
+    BG, SURFACE, TEXT, MUTED = pal["bg"], pal["surface"], pal["text"], pal["muted"]
+    ACCENT, ACCENT2, HIGHLIGHT = pal["accent"], pal["accent2"], pal["highlight"]
+    params["_palette"] = pal
     is_v = height > width
     n_bars = 24 if is_v else 36
     bands = compute_audio_bands(wav_path, fps, duration, n_bars=n_bars)
     total_frames = len(bands)
-    base_bg = build_grid_bg(width, height)
+    base_bg = build_grid_bg(width, height, pal)
 
     f_eyebrow = load_font(22 if is_v else 20, bold=True, mono=True)
-    f_title = load_font(54 if is_v else 62, bold=True)
-    f_sub = load_font(30 if is_v else 28, bold=False)
-    f_label = load_font(30 if is_v else 28, bold=True)
-    f_big = load_font(84 if is_v else 92, bold=True)
+    f_title = load_font(54 if is_v else 62, bold=True, family=skin["font_family"])
+    f_sub = load_font(30 if is_v else 28, bold=False, family=skin["font_family"])
+    f_label = load_font(30 if is_v else 28, bold=True, family=skin["font_family"])
+    f_big = load_font(84 if is_v else 92, bold=True, family=skin["font_family"])
 
     mx = 82 if is_v else 125
     mr = 118 if is_v else 125
@@ -185,29 +205,29 @@ def render_python_style(
                     top_y=top_y,
                     params=params,
                     fonts={"eyebrow": f_eyebrow, "title": f_title, "sub": f_sub, "label": f_label, "big": f_big},
-                    draw_badge_fn=draw_badge,
+                    draw_badge_fn=lambda d, x, y, txt, col, fnt: draw_badge(d, x, y, txt, col, fnt, surface=SURFACE),
                     wrap_lines_fn=wrap_lines,
                     audio_energy=float(np.mean(bands[fi])),
                 )
 
             elif style_id == "infographies_animees":
-                draw_badge(draw, mx, top_y, eyebrow, (217, 119, 87), f_eyebrow)
+                draw_badge(draw, mx, top_y, eyebrow, ACCENT, f_eyebrow, surface=SURFACE)
                 lines = wrap_lines(draw, title, f_title, cw)
                 ty = top_y + 62
                 for ln in lines[:2]:
-                    draw.text((mx, ty), ln, font=f_title, fill=(244, 241, 234))
+                    draw.text((mx, ty), ln, font=f_title, fill=TEXT)
                     ty += 64
                 bars = params.get("bars", [["Pipeline Manuel", 28], ["AB Motion Studio", 96], ["Coût API Mensuel", 0]])
-                colors = [(148, 163, 184), (16, 185, 129), (56, 189, 248)]
+                colors = [MUTED, ACCENT2, ACCENT2]
                 by = ty + 55
                 for idx, item in enumerate(bars[:4]):
                     lbl, val = str(item[0]), float(item[1])
                     col = colors[idx % len(colors)]
                     prog = ease_out_cubic((t - idx * 0.25) / 0.85)
-                    draw.text((mx, by), lbl, font=f_label, fill=(244, 241, 234))
+                    draw.text((mx, by), lbl, font=f_label, fill=TEXT)
                     v_txt = f"{int(round(val * prog))}%" if val > 0 else "0 EUR"
                     draw.text((mx + cw - 140, by), v_txt, font=f_label, fill=col)
-                    draw.rounded_rectangle([(mx, by + 46), (mx + cw, by + 76)], radius=14, fill=(32, 35, 43))
+                    draw.rounded_rectangle([(mx, by + 46), (mx + cw, by + 76)], radius=14, fill=SURFACE)
                     fw = max(28, int(cw * ((val if val > 0 else 100) / 100.0) * prog))
                     draw.rounded_rectangle([(mx, by + 46), (mx + fw, by + 76)], radius=14, fill=col)
                     by += 118 if is_v else 108
@@ -219,7 +239,7 @@ def render_python_style(
                 for b_idx, amp in enumerate(bands[fi]):
                     bx = mx + b_idx * (bar_w + bar_gap)
                     bh = max(10, int(amp * 110))
-                    draw.rounded_rectangle([(bx, spec_y - bh), (bx + bar_w, spec_y)], radius=4, fill=(217, 119, 87) if b_idx % 2 == 0 else (16, 185, 129))
+                    draw.rounded_rectangle([(bx, spec_y - bh), (bx + bar_w, spec_y)], radius=4, fill=ACCENT if b_idx % 2 == 0 else ACCENT2)
 
             elif style_id == "split_screen":
                 lt = str(params.get("left_title", "AVANT"))
@@ -229,34 +249,34 @@ def render_python_style(
                 if is_v:
                     # Dynamic wipe-in diagonal/horizontal split with floating geometric accents
                     split_y = int(height * (0.48 + 0.05 * math.sin(p * math.pi * 2.5)))
-                    draw.rectangle([(0, 0), (width, split_y)], fill=(38, 18, 22))
-                    draw.rectangle([(0, split_y), (width, height)], fill=(12, 34, 28))
+                    draw.rectangle([(0, 0), (width, split_y)], fill=SURFACE)
+                    draw.rectangle([(0, split_y), (width, height)], fill=SURFACE)
                     # Moving subtle diagonal grid lines in both halves
                     shift = int(t * 70) % 90
                     for gx in range(-height, width + height, 90):
                         draw.line([(gx + shift, 0), (gx + shift - 260, split_y)], fill=(58, 28, 34), width=2)
                         draw.line([(gx - shift, split_y), (gx - shift + 260, height)], fill=(20, 52, 44), width=2)
-                    draw.line([(0, split_y), (width, split_y)], fill=(244, 241, 234), width=6)
-                    draw.ellipse([(width // 2 - 28, split_y - 28), (width // 2 + 28, split_y + 28)], fill=(217, 119, 87), outline=(244, 241, 234), width=4)
-                    draw_badge(draw, mx, top_y, eyebrow, (217, 119, 87), f_eyebrow)
+                    draw.line([(0, split_y), (width, split_y)], fill=TEXT, width=6)
+                    draw.ellipse([(width // 2 - 28, split_y - 28), (width // 2 + 28, split_y + 28)], fill=ACCENT, outline=TEXT, width=4)
+                    draw_badge(draw, mx, top_y, eyebrow, ACCENT, f_eyebrow, surface=SURFACE)
                     # Animated reveal offset
                     in_off = int((1.0 - ease_out_cubic(t / 0.4)) * 50)
                     draw.text((mx - in_off, top_y + 95), lt, font=f_title, fill=(248, 113, 113))
-                    draw.text((mx - in_off, top_y + 175), lv, font=f_sub, fill=(228, 228, 231))
+                    draw.text((mx - in_off, top_y + 175), lv, font=f_sub, fill=MUTED)
                     in2_off = int((1.0 - ease_out_cubic((t - 0.8) / 0.45)) * 60)
-                    draw.text((mx + in2_off, split_y + 90), rt, font=f_title, fill=(16, 185, 129))
-                    draw.text((mx + in2_off, split_y + 170), rv, font=f_sub, fill=(244, 241, 234))
+                    draw.text((mx + in2_off, split_y + 90), rt, font=f_title, fill=ACCENT2)
+                    draw.text((mx + in2_off, split_y + 170), rv, font=f_sub, fill=TEXT)
                 else:
                     split_x = int(width * (0.5 + 0.08 * math.sin(p * math.pi * 2)))
-                    draw.rectangle([(0, 0), (split_x, height)], fill=(28, 22, 24))
-                    draw.rectangle([(split_x, 0), (width, height)], fill=(14, 28, 26))
-                    draw.line([(split_x, 0), (split_x, height)], fill=(244, 241, 234), width=5)
-                    draw.ellipse([(split_x - 22, height // 2 - 22), (split_x + 22, height // 2 + 22)], fill=(217, 119, 87), outline=(244, 241, 234), width=3)
-                    draw_badge(draw, mx, top_y, eyebrow, (217, 119, 87), f_eyebrow)
+                    draw.rectangle([(0, 0), (split_x, height)], fill=SURFACE)
+                    draw.rectangle([(split_x, 0), (width, height)], fill=SURFACE)
+                    draw.line([(split_x, 0), (split_x, height)], fill=TEXT, width=5)
+                    draw.ellipse([(split_x - 22, height // 2 - 22), (split_x + 22, height // 2 + 22)], fill=ACCENT, outline=TEXT, width=3)
+                    draw_badge(draw, mx, top_y, eyebrow, ACCENT, f_eyebrow, surface=SURFACE)
                     draw.text((mx, height // 2 - 70), lt, font=f_title, fill=(248, 113, 113))
-                    draw.text((mx, height // 2 + 10), lv, font=f_sub, fill=(212, 212, 216))
-                    draw.text((width // 2 + 90, height // 2 - 70), rt, font=f_title, fill=(16, 185, 129))
-                    draw.text((width // 2 + 90, height // 2 + 10), rv, font=f_sub, fill=(244, 241, 234))
+                    draw.text((mx, height // 2 + 10), lv, font=f_sub, fill=MUTED)
+                    draw.text((width // 2 + 90, height // 2 - 70), rt, font=f_title, fill=ACCENT2)
+                    draw.text((width // 2 + 90, height // 2 + 10), rv, font=f_sub, fill=TEXT)
 
             elif style_id == "speed_ramp":
                 # Non-linear time remap curve (slow -> turbo -> slow)
@@ -267,12 +287,12 @@ def render_python_style(
                     sy = int((s_idx * 57 + 40) % height)
                     slen = int(80 + vel * 90)
                     sx = int(((s_idx * 290) - ramp * 3400) % (width + slen)) - slen
-                    col = (217, 119, 87) if s_idx % 3 == 0 else (56, 189, 248)
+                    col = ACCENT if s_idx % 3 == 0 else ACCENT2
                     draw.line([(sx, sy), (sx + slen, sy)], fill=col, width=3)
-                draw.rounded_rectangle([(mx, height // 2 - 170), (mx + cw, height // 2 + 170)], radius=24, fill=(18, 20, 26), outline=(217, 119, 87), width=3)
-                draw_badge(draw, mx + 36, height // 2 - 135, eyebrow, (217, 119, 87), f_eyebrow)
-                draw.text((mx + 36, height // 2 - 55), f"VITESSE x{vel:.1f}", font=f_big, fill=(16, 185, 129))
-                draw.text((mx + 36, height // 2 + 55), title[:36], font=f_sub, fill=(244, 241, 234))
+                draw.rounded_rectangle([(mx, height // 2 - 170), (mx + cw, height // 2 + 170)], radius=24, fill=SURFACE, outline=ACCENT, width=3)
+                draw_badge(draw, mx + 36, height // 2 - 135, eyebrow, ACCENT, f_eyebrow, surface=SURFACE)
+                draw.text((mx + 36, height // 2 - 55), f"VITESSE x{vel:.1f}", font=f_big, fill=ACCENT2)
+                draw.text((mx + 36, height // 2 + 55), title[:36], font=f_sub, fill=TEXT)
 
             elif style_id == "parallax_25d":
                 # Multi-depth layered geometric planes moving at different parallax ratios
@@ -285,23 +305,23 @@ def render_python_style(
                     draw.rounded_rectangle([(bx, by), (bx + 220, by + 160)], radius=20, fill=(26, 30, 40), outline=(45, 52, 68), width=2)
                 # Mid hero card
                 cx, cy = int(mx + cam_x * 0.7), int(height // 2 - 165 + cam_y * 0.7)
-                draw.rounded_rectangle([(cx, cy), (cx + cw, cy + 330)], radius=24, fill=(244, 241, 234))
-                draw_badge(draw, cx + 36, cy + 34, eyebrow, (217, 119, 87), f_eyebrow)
+                draw.rounded_rectangle([(cx, cy), (cx + cw, cy + 330)], radius=24, fill=SURFACE)
+                draw_badge(draw, cx + 36, cy + 34, eyebrow, ACCENT, f_eyebrow, surface=SURFACE)
                 for idx, ln in enumerate(wrap_lines(draw, title, f_title, cw - 72)[:2]):
-                    draw.text((cx + 36, cy + 100 + idx * 66), ln, font=f_title, fill=(24, 24, 27))
-                draw.text((cx + 36, cy + 250), subtitle[:48], font=f_sub, fill=(82, 82, 91))
+                    draw.text((cx + 36, cy + 100 + idx * 66), ln, font=f_title, fill=TEXT)
+                draw.text((cx + 36, cy + 250), subtitle[:48], font=f_sub, fill=MUTED)
                 # Foreground fast bokeh circles (blurred via OpenCV alpha blend)
                 fg = np.zeros((height, width, 3), dtype=np.uint8)
                 for bx, by, br, spd in bokeh_pts[:10]:
                     px = int((bx + cam_x * 1.9 * spd) % width)
                     py = int((by + cam_y * 1.9 * spd) % height)
-                    cv2.circle(fg, (px, py), int(br * 0.45), (217, 119, 87), -1)
+                    cv2.circle(fg, (px, py), int(br * 0.45), ACCENT, -1)
                 fg = cv2.GaussianBlur(fg, (31, 31), 0)
                 arr = np.clip(np.asarray(frame, dtype=np.int16) + (fg * 0.28).astype(np.int16), 0, 255).astype(np.uint8)
                 frame = Image.fromarray(arr)
 
             elif style_id == "dynamic_captions":
-                draw_badge(draw, mx, top_y, eyebrow, (16, 185, 129), f_eyebrow)
+                draw_badge(draw, mx, top_y, eyebrow, ACCENT2, f_eyebrow, surface=SURFACE)
                 words = params.get("words", ["ZÉRO", "ABONNEMENT", "RENDU", "LOCAL", "HAUTE", "QUALITÉ"])
                 active_idx = min(len(words) - 1, int(p * len(words)))
                 cy = height // 2 - 90
@@ -317,21 +337,21 @@ def render_python_style(
                     if is_act:
                         pop = ease_out_cubic(((p * len(words)) % 1.0) / 0.25)
                         pad = int(6 * pop)
-                        draw.rounded_rectangle([(x_cur - 12 - pad, y_cur - 10), (x_cur + bw - 12 + pad, y_cur + 96)], radius=16, fill=(217, 119, 87))
-                        draw.text((x_cur + 4, y_cur), wtxt, font=f_use, fill=(18, 19, 22))
+                        draw.rounded_rectangle([(x_cur - 12 - pad, y_cur - 10), (x_cur + bw - 12 + pad, y_cur + 96)], radius=16, fill=HIGHLIGHT)
+                        draw.text((x_cur + 4, y_cur), wtxt, font=f_use, fill=BG)
                     else:
-                        col = (244, 241, 234) if wi < active_idx else (113, 113, 122)
+                        col = TEXT if wi < active_idx else MUTED
                         draw.text((x_cur, y_cur + 12), wtxt, font=f_use, fill=col)
                     x_cur += bw + 18
 
             elif style_id == "film_look":
                 # Warm 35mm cinema aesthetic + letterbox + subtle grain + halation
-                draw.rectangle([(0, 0), (width, height)], fill=(20, 18, 16))
+                draw.rectangle([(0, 0), (width, height)], fill=SURFACE)
                 bar_h = int(height * (0.11 if not is_v else 0.14))
-                draw_badge(draw, mx, height // 2 - 140, eyebrow, (217, 119, 87), f_eyebrow)
+                draw_badge(draw, mx, height // 2 - 140, eyebrow, ACCENT, f_eyebrow, surface=SURFACE)
                 for idx, ln in enumerate(wrap_lines(draw, title, f_big, cw)[:2]):
-                    draw.text((mx, height // 2 - 75 + idx * 92), ln, font=f_big, fill=(244, 236, 222))
-                draw.text((mx, height // 2 + 125), subtitle[:54], font=f_sub, fill=(217, 119, 87))
+                    draw.text((mx, height // 2 - 75 + idx * 92), ln, font=f_big, fill=TEXT)
+                draw.text((mx, height // 2 + 125), subtitle[:54], font=f_sub, fill=ACCENT)
                 draw.rectangle([(0, 0), (width, bar_h)], fill=(6, 6, 8))
                 draw.rectangle([(0, height - bar_h), (width, height)], fill=(6, 6, 8))
                 arr = np.asarray(frame, dtype=np.int16)
@@ -339,15 +359,25 @@ def render_python_style(
                 arr = np.clip(arr + grain, 0, 255).astype(np.uint8)
                 frame = Image.fromarray(arr)
 
+            elif style_id in ARTISAN_STYLE_IDS:
+                frame = render_artisan_frame(
+                    style_id=style_id, frame=frame, draw=draw, t=t, duration=duration,
+                    width=width, height=height, is_v=is_v, mx=mx, cw=cw, top_y=top_y,
+                    params=params, fonts={"eyebrow": f_eyebrow, "title": f_title, "sub": f_sub, "label": f_label, "big": f_big},
+                    palette=pal,
+                    draw_badge_fn=lambda d, x, y, txt, col, fnt: draw_badge(d, x, y, txt, col, fnt, surface=SURFACE),
+                    wrap_lines_fn=wrap_lines,
+                )
+
             else:  # audio_reactive
-                draw_badge(draw, mx, top_y, eyebrow, (16, 185, 129), f_eyebrow)
+                draw_badge(draw, mx, top_y, eyebrow, ACCENT2, f_eyebrow, surface=SURFACE)
                 for idx, ln in enumerate(wrap_lines(draw, title, f_title, cw)[:2]):
-                    draw.text((mx, top_y + 62 + idx * 64), ln, font=f_title, fill=(244, 241, 234))
-                draw.text((mx, top_y + 195), subtitle[:54], font=f_sub, fill=(161, 161, 170))
+                    draw.text((mx, top_y + 62 + idx * 64), ln, font=f_title, fill=TEXT)
+                draw.text((mx, top_y + 195), subtitle[:54], font=f_sub, fill=MUTED)
                 energy = float(np.mean(bands[fi]))
                 cx, cy = width // 2, int(height * (0.56 if is_v else 0.58))
                 rad_base = int((170 if is_v else 165) + energy * 45)
-                draw.ellipse([(cx - rad_base, cy - rad_base), (cx + rad_base, cy + rad_base)], outline=(217, 119, 87), width=4)
+                draw.ellipse([(cx - rad_base, cy - rad_base), (cx + rad_base, cy + rad_base)], outline=ACCENT, width=4)
                 # Radial spectrum bars
                 n_rad = len(bands[fi])
                 for bi, amp in enumerate(bands[fi]):
@@ -356,12 +386,12 @@ def render_python_style(
                     r2 = r1 + int(18 + amp * 135)
                     x1, y1 = int(cx + math.cos(ang) * r1), int(cy + math.sin(ang) * r1)
                     x2, y2 = int(cx + math.cos(ang) * r2), int(cy + math.sin(ang) * r2)
-                    col = (16, 185, 129) if amp > 0.45 else (217, 119, 87)
+                    col = ACCENT2 if amp > 0.45 else ACCENT
                     draw.line([(x1, y1), (x2, y2)], fill=col, width=8)
 
             # Progress bar
             draw = ImageDraw.Draw(frame)
-            draw.rectangle([(0, 0), (int(width * p), 6)], fill=(217, 119, 87))
+            draw.rectangle([(0, 0), (int(width * p), 6)], fill=ACCENT)
             ff.stdin.write(np.asarray(frame, dtype=np.uint8).tobytes())
 
     except BaseException:
