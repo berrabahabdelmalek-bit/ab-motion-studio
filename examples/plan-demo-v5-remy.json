@@ -1,0 +1,170 @@
+{
+  "total_scenes": 11,
+  "scenes": [
+    {
+      "scene_index": 1,
+      "duration_s": 5.5,
+      "narration": "Quarante et un styles ! Vos médias réels ! Zéro abonnement ! Voici AB Motion Studio !",
+      "style_id": "hook_chiffre_choc",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "metric": "41",
+        "title": "41 STYLES",
+        "subtitle": "Vos médias, montés pro",
+        "eyebrow": "01 // AB MOTION STUDIO"
+      }
+    },
+    {
+      "scene_index": 2,
+      "duration_s": 5.5,
+      "narration": "D'abord, du vrai B-roll. Un atelier, des mains, un métier. Rien de synthétique.",
+      "style_id": "media_broll",
+      "engine": "python",
+      "transition_in": "pop",
+      "media_path": "media/broll-atelier-6790700.mp4",
+      "params": {
+        "title": "B-roll réel : atelier",
+        "credit": "Vidéo : Tima Miroshnichenko / Pexels",
+        "start_s": 2
+      }
+    },
+    {
+      "scene_index": 3,
+      "duration_s": 5.5,
+      "narration": "Vos photos aussi, par fichier local ou simple lien direct. Effet de caméra, crédit affiché.",
+      "style_id": "media_broll",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "media_url": "https://images.pexels.com/photos/4491880/pexels-photo-4491880.jpeg?auto=compress&cs=tinysrgb&w=1600",
+      "params": {
+        "title": "Photo réelle, lien direct",
+        "credit": "Photo : Ivan S / Pexels",
+        "effect": "pan_right"
+      }
+    },
+    {
+      "scene_index": 4,
+      "duration_s": 5.5,
+      "narration": "Un article, une page, un avis. Le zoom guide l'œil, la source reste citée.",
+      "style_id": "article_zoom",
+      "engine": "python",
+      "transition_in": "pop",
+      "media_path": "media/article-ab-solutions-reel.png",
+      "params": {
+        "title": "Article zoomé, source citée",
+        "credit": "Source : absolutionsweb.fr",
+        "effect": "zoom_in"
+      }
+    },
+    {
+      "scene_index": 5,
+      "duration_s": 5.5,
+      "narration": "Le geste précis, en gros plan. C'est ça qui rend une vidéo crédible.",
+      "style_id": "media_broll",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "media_path": "media/broll-ciseau-6790003.mp4",
+      "params": {
+        "title": "Le geste, en vrai",
+        "credit": "Vidéo : Tima Miroshnichenko / Pexels",
+        "start_s": 3
+      }
+    },
+    {
+      "scene_index": 6,
+      "duration_s": 5.5,
+      "narration": "Des infographies propres, lisibles en trois secondes, dans la même identité visuelle.",
+      "style_id": "infographies_animees",
+      "engine": "python",
+      "transition_in": "pop",
+      "params": {
+        "title": "RENDU LOCAL",
+        "bars": [
+          [
+            "Montage manuel",
+            28
+          ],
+          [
+            "AB Motion Studio",
+            96
+          ],
+          [
+            "Coût par mois",
+            0
+          ]
+        ],
+        "eyebrow": "06 // INFOGRAPHIES"
+      }
+    },
+    {
+      "scene_index": 7,
+      "duration_s": 5.5,
+      "narration": "Et cette voix, c'est Rémy ! Dynamique, naturelle, enthousiaste ! Elle lit pour l'oreille, pas pour l'écran !",
+      "style_id": "dynamic_captions",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "words": [
+          "VOIX",
+          "LOCALE",
+          "NATURELLE"
+        ],
+        "title": "VOIX KOKORO",
+        "eyebrow": "07 // VOIX LOCALE"
+      }
+    },
+    {
+      "scene_index": 8,
+      "duration_s": 5.5,
+      "narration": "Pour les artisans : avis clients, prix clairs, carte locale. Quand le sujet s'y prête.",
+      "style_id": "artisan_avis_client",
+      "engine": "python",
+      "transition_in": "pop",
+      "params": {
+        "eyebrow": "08 // ARTISANS"
+      }
+    },
+    {
+      "scene_index": 9,
+      "duration_s": 5.5,
+      "narration": "Votre univers, vos images, votre boutique. L'outil s'adapte à vous, pas l'inverse.",
+      "style_id": "media_pan_zoom",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "media_path": "media/photo-artisane-laptop-9304430.jpg",
+      "params": {
+        "title": "Votre univers, vos images",
+        "credit": "Photo : Mikhail Nilov / Pexels",
+        "effect": "zoom_out"
+      }
+    },
+    {
+      "scene_index": 10,
+      "duration_s": 5.5,
+      "narration": "Tout reste chez vous, sur votre machine. Vos fichiers ne partent nulle part.",
+      "style_id": "media_broll",
+      "engine": "python",
+      "transition_in": "pop",
+      "media_path": "media/photo-artisan-laptop-4491880.jpg",
+      "params": {
+        "title": "Cent pour cent local",
+        "credit": "Photo : Ivan S / Pexels",
+        "effect": "pan_left"
+      }
+    },
+    {
+      "scene_index": 11,
+      "duration_s": 5.5,
+      "narration": "Gratuit ! Open source ! Publiable partout ! À vous de créer, dès aujourd'hui !",
+      "style_id": "film_look",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "eyebrow": "11 // À VOUS DE CRÉER",
+        "title": "À VOUS DE CRÉER",
+        "subtitle": "AB Motion Studio — open source"
+      }
+    }
+  ]
+}

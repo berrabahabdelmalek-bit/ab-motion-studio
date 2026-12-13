@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Moteurs TTS AB Motion Studio — Kokoro local > Piper local > Edge-TTS > synthétique.
+"""Moteurs TTS AB Motion Studio — Edge-TTS Rémy > Kokoro local > Piper local > synthétique.
 
 Choix (audit 2026-12-13) :
-- « Rémy » n'est pas un moteur : c'est la voix Edge-TTS fr-FR-RemyMultilingualNeural
-  déjà utilisée, service cloud Microsoft, prosodie jugée robotique par l'utilisateur.
+- Rémy (fr-FR-RemyMultilingualNeural, Edge-TTS, service cloud Microsoft gratuit
+  sans clé) est la voix par défaut, choix d'Abdelmalek le 2026-12-13, avec le
+  preset « remy-dynamique » ci-dessous et la couche texte parlé anti-déchiffrement.
 - Kokoro-82M (Apache 2.0, voix ff_siwis) : local CPU, hors ligne, plus naturel,
   aucun coût. Modèle ~310 Mo téléchargé une fois dans ~/.cache/ab-motion/kokoro
   (ou $AB_MOTION_KOKORO_DIR), jamais commité dans le dépôt.
 - Piper (moteur GPL-3.0, voix fr_FR-siwis-medium CC BY 4.0) : local très rapide,
   appelé en sous-processus séparé, voix via $AB_MOTION_PIPER_VOICE.
-- Edge-TTS reste le repli réseau (timings mot à mot natifs).
+- Kokoro/Piper sont les replis hors ligne si le réseau Edge est injoignable.
 
 Kokoro/Piper ne fournissent pas de timings mot à mot : ils sont estimés au
 prorata de la longueur des mots, suffisant pour le karaoké ASS/SRT.
@@ -29,7 +30,29 @@ KOKORO_VOICES_URL = ("https://github.com/thewh1teagle/kokoro-onnx/releases/downl
                      "model-files-v1.0/voices-v1.0.bin")
 DEFAULT_KOKORO_VOICE = "ff_siwis"
 DEFAULT_EDGE_VOICE = "fr-FR-RemyMultilingualNeural"
-ENGINES = ("auto", "kokoro", "piper", "edge")
+ENGINES = ("auto", "edge", "kokoro", "piper")
+AUTO_CHAIN = ("edge", "kokoro", "piper")
+
+# Presets voix Rémy (Edge-TTS). Rémy lit ~190 mots/min, timbre bright/cheerful.
+# Dynamique/enthousiaste sans déchiffrement : +6 % (~200 mots/min, rythme
+# pub/short) et pitch +4 Hz (légère brillance ; au-delà, effet caricature).
+# L'enthousiasme vient surtout de la ponctuation du texte parlé : phrases
+# courtes, « ! » sur les accroches, virgules = respirations.
+VOICE_PRESETS = {
+    "remy-dynamique": {"rate": "+6%", "pitch": "+4Hz"},
+    "remy-naturel": {"rate": "+0%", "pitch": "+0Hz"},
+    "remy-pose": {"rate": "-6%", "pitch": "-2Hz"},
+    "remy-punchy": {"rate": "+12%", "pitch": "+6Hz"},
+}
+DEFAULT_PRESET = "remy-dynamique"
+
+
+def resolve_preset(preset: str = DEFAULT_PRESET, rate: str | None = None,
+                   pitch: str | None = None) -> tuple[str, str]:
+    """(rate, pitch) du preset, surchargés par --rate/--pitch explicites."""
+    base = VOICE_PRESETS.get(preset or DEFAULT_PRESET,
+                             VOICE_PRESETS[DEFAULT_PRESET])
+    return rate or base["rate"], pitch or base["pitch"]
 
 
 def kokoro_dir() -> Path:

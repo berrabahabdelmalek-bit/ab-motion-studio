@@ -111,8 +111,9 @@ def to_spoken(text: str) -> str:
                lambda m: "version " + " point ".join(
                    number_fr(int(p)) for p in m.group(1).split(".")), t)
     # Prix et montants : 490 € -> quatre cent quatre-vingt-dix euros
+    _ws = re.compile(r"\s")
     t = re.sub(r"(\d[\d\s\u202f]*)\s*€",
-               lambda m: f"{number_fr(int(re.sub(r'\\s', '', m.group(1))))} euros", t)
+               lambda m: number_fr(int(_ws.sub("", m.group(1)))) + " euros", t)
     t = re.sub(r"(\d+)\s*%", lambda m: f"{number_fr(int(m.group(1)))} pour cent", t)
     t = re.sub(r"\b\d+[.,]\d+\b", lambda m: _decimal_fr(m.group(0)), t)
     t = re.sub(r"\b\d{1,9}\b", lambda m: number_fr(int(m.group(0))), t)

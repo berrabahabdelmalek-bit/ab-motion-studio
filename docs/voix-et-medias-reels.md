@@ -1,27 +1,41 @@
 # Voix naturelle et médias réels
 
-## Voix : Kokoro local d'abord
+## Voix : Rémy par défaut, dynamique et enthousiaste
 
-« Rémy » est la voix Edge-TTS `fr-FR-RemyMultilingualNeural` (cloud Microsoft),
-jugée trop robotique. Le moteur par défaut est maintenant `--tts-engine auto` :
-**Kokoro local → Piper local → Edge-TTS → nappe synthétique signalée**.
+La voix par défaut est **Rémy** (`fr-FR-RemyMultilingualNeural`, Edge-TTS,
+service Microsoft gratuit sans clé API, via Internet), choix de l'utilisateur.
+`--tts-engine auto` essaie : **Edge-TTS Rémy → Kokoro local → Piper local →
+nappe synthétique signalée** (les replis locaux servent hors ligne).
 
-Kokoro-82M (Apache 2.0, voix française `ff_siwis`) tourne hors ligne sur CPU.
-Installation optionnelle, une fois :
+### Le bon réglage : preset `remy-dynamique` (défaut)
+
+Rémy lit ~190 mots/min avec un timbre bright/cheerful. Le preset par défaut
+ajoute **rate +6 %** (~200 mots/min, rythme pub/short sans déchiffrement) et
+**pitch +4 Hz** (légère brillance ; au-delà, effet caricature). L'enthousiasme
+vient surtout de la ponctuation du texte parlé : phrases courtes, « ! » sur
+les accroches, virgules là où l'on respire, « ... » pour une pause.
+
+| Preset | Rate | Pitch | Usage |
+|---|---|---|---|
+| `remy-dynamique` (défaut) | +6 % | +4 Hz | démo, pub, short enthousiaste |
+| `remy-naturel` | +0 % | +0 Hz | narration neutre |
+| `remy-pose` | −6 % | −2 Hz | documentaire, tutoriel calme |
+| `remy-punchy` | +12 % | +6 Hz | hook très court uniquement |
 
 ```bash
-pip install kokoro-onnx soundfile
-python ab_motion_cli.py --script examples/demo_script.txt --out demo.mp4
-# le modèle (~310 Mo) se télécharge au premier usage dans
-# ~/.cache/ab-motion/kokoro/ (ou $AB_MOTION_KOKORO_DIR), jamais dans le dépôt
+python ab_motion_cli.py --plan examples/plan-demo-v5-remy.json --ratio 9:16 --skin clair-pro --out demo-v5.mp4
+python ab_motion_cli.py --script examples/demo_script.txt --voice-preset remy-naturel --out demo.mp4
+python examples/echantillons-voix-remy.py   # 4 MP3 A/B pour choisir à l'oreille
 ```
 
-Options : `--tts-engine kokoro|piper|edge|auto`, `--kokoro-voice ff_siwis`,
-`--rate -4%` par défaut (vitesse 0,96 : dynamique sans déchiffrement ;
-`+5%` pour une pub punchy, `-10%` pour un ton posé). Piper : `pip install piper-tts`,
-puis `AB_MOTION_PIPER_VOICE=/chemin/fr_FR-siwis-medium.onnx` (voix CC BY 4.0 :
-créditer « Piper fr_FR-siwis, SIWIS, CC BY 4.0 » à la publication).
-Les timings mot à mot Kokoro/Piper sont estimés au prorata des mots.
+`--rate` / `--pitch` surchargent le preset. En repli Kokoro, la vitesse est
+plafonnée à 0,98 (au-delà, Kokoro déchiffre). Kokoro-82M (Apache 2.0, voix
+`ff_siwis`) reste l'option hors ligne : `pip install kokoro-onnx soundfile`,
+modèle ~310 Mo téléchargé une fois dans `~/.cache/ab-motion/kokoro`, jamais
+dans le dépôt. Piper : `pip install piper-tts` +
+`AB_MOTION_PIPER_VOICE=/chemin/fr_FR-siwis-medium.onnx` (voix CC BY 4.0,
+créditer à la publication). Timings mot à mot : natifs chez Edge, estimés
+chez Kokoro/Piper.
 
 ## Texte parlé ≠ texte affiché (anti-robotique)
 

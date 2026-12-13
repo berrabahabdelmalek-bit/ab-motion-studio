@@ -151,16 +151,12 @@ def render_media_scene(media_path: Path, out_mp4: Path, width: int, height: int,
         # Sur-échantillonner avant zoompan pour éviter le tremblement.
         if effect == "zoom_out":
             z = f"{zoom_end}-({zoom_end}-1)*on/{frames}"
-            x = y = None
         elif effect in ("pan_left", "pan_right"):
             z = f"{zoom_end}"
-            x = None
         elif effect == "none":
             z = "1"
-            x = None
         else:  # zoom_in (défaut)
             z = f"1+({zoom_end}-1)*on/{frames}"
-            x = None
         if effect == "pan_left":
             xexpr = f"(iw-iw/zoom)*(1-on/{frames})"
         elif effect == "pan_right":
@@ -182,7 +178,7 @@ def render_media_scene(media_path: Path, out_mp4: Path, width: int, height: int,
         inputs += ["-i", str(media_path)]
 
     # Dégradé sombre bas + titre + crédit/source
-    vf += (f",drawbox=x=0:y=ih*0.54:w=iw:h=ih*0.20:color=black@0.42:t=fill")
+    vf += (",drawbox=x=0:y=ih*0.54:w=iw:h=ih*0.20:color=black@0.42:t=fill")
     title = str(params.get("title") or "").strip()
     if title:
         size = max(28, width // 22)

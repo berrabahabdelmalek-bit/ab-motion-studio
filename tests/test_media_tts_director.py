@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from media_broll import _assert_public_https, media_kind, render_media_scene, resolve_media  # noqa: E402
 from script_director import build_production_plan  # noqa: E402
-from tts_engines import estimate_word_events, rate_to_speed  # noqa: E402
+from tts_engines import (AUTO_CHAIN, DEFAULT_PRESET, VOICE_PRESETS,
+                         estimate_word_events, rate_to_speed, resolve_preset)  # noqa: E402
 
 
 class TestDirectorArtisanGate(unittest.TestCase):
@@ -129,3 +130,19 @@ class TestSpokenText(unittest.TestCase):
                            "avec une respiration claire pour la voix")
         self.assertTrue(spoken.endswith("."))
         self.assertGreaterEqual(len(split_sentences(spoken)), 2)
+
+
+class TestRemyDefaultPreset(unittest.TestCase):
+    def test_auto_chain_edge_first(self) -> None:
+        self.assertEqual(AUTO_CHAIN, ("edge", "kokoro", "piper"))
+
+    def test_default_preset_dynamique(self) -> None:
+        self.assertEqual(DEFAULT_PRESET, "remy-dynamique")
+        self.assertEqual(resolve_preset(), ("+6%", "+4Hz"))
+
+    def test_preset_override_rate_pitch(self) -> None:
+        self.assertEqual(resolve_preset("remy-pose", rate="+2%"), ("+2%", "-2Hz"))
+        self.assertEqual(resolve_preset("inconnu"), ("+6%", "+4Hz"))
+        for preset in VOICE_PRESETS.values():
+            self.assertRegex(preset["rate"], r"^[+-]\d+%$")
+            self.assertRegex(preset["pitch"], r"^[+-]\d+Hz$")

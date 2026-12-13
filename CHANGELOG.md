@@ -2,6 +2,16 @@
 
 ## Non publié (améliorations locales, en attente de validation avant push)
 
+### Rémy par défaut + correctif CI (2026-12-13)
+- TTS `auto` inversé : Edge-TTS Rémy d'abord, Kokoro/Piper replis hors ligne.
+- Presets `--voice-preset` : `remy-dynamique` défaut (+6 %, pitch +4 Hz,
+  enthousiaste), `remy-naturel`, `remy-pose`, `remy-punchy` ; `--pitch` ajouté.
+  Échantillons A/B : `examples/echantillons-voix-remy.py`, plan démo
+  `examples/plan-demo-v5-remy.json`.
+- Correctif CI rouge (e20b83f) : backslash dans une f-string de
+  `spoken_text.py` (syntaxe invalide avant Python 3.12, ruff vise py310) ;
+  variables inutilisées et f-string superflue nettoyées dans `media_broll.py`.
+
 ### Médias universels (2026-12-13)
 - `media_url` : lien https direct image/vidéo, cache local, anti-SSRF, 200 Mo max ; effets `zoom_in/zoom_out/pan_left/pan_right/none`, `start_s` B-roll.
 - Guide universel `docs/medias-reels-guide.md` + exemples `examples/plan-medias-url.json`, `plan-medias-locaux.json`, modèle de crédits.
