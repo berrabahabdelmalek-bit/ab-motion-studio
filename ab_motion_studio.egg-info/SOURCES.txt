@@ -1,0 +1,12 @@
+LICENSE
+README.md
+ab_motion_cli.py
+pyproject.toml
+ab_motion_studio.egg-info/PKG-INFO
+ab_motion_studio.egg-info/SOURCES.txt
+ab_motion_studio.egg-info/dependency_links.txt
+ab_motion_studio.egg-info/entry_points.txt
+ab_motion_studio.egg-info/requires.txt
+ab_motion_studio.egg-info/top_level.txt
+tests/test_studio.py
+tests/test_unit_ci.py

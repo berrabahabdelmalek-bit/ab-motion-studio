@@ -18,9 +18,12 @@ dependencies = [
   "librosa>=0.10.0",
 ]
 
+[project.scripts]
+ab-motion = "ab_motion_cli:main"
+
 [project.urls]
 Homepage = "https://github.com/berrabahabdelmalek-bit/ab-motion-studio"
 Issues = "https://github.com/berrabahabdelmalek-bit/ab-motion-studio/issues"
 
 [tool.setuptools]
-py-modules = []
+py-modules = ["ab_motion_cli"]

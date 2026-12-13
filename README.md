@@ -1,5 +1,7 @@
 # AB Motion Studio
 
+> **Langue :** Français | [English](README.en.md)
+
 Moteur de **motion design programmatique local, modulaire et déterministe** pour générer des vidéos **YouTube (16:9)**, **Shorts / TikTok / Reels (9:16)** et des plans unitaires à 30/60 FPS — sans abonnement SaaS.
 
 ![Aperçu des styles Python procéduraux](docs/preview_styles.gif)
@@ -36,7 +38,7 @@ playwright install chromium
 ### 1. Produire une vidéo complète depuis un script
 
 ```bash
-python python/ab_studio.py \
+ab-motion \
   --script examples/demo_script.txt \
   --ratio 9:16 \
   --out renders/demo_9x16.mp4
@@ -45,7 +47,7 @@ python python/ab_studio.py \
 ### 2. Rendre un style unitaire (parmi les 37 du catalogue)
 
 ```bash
-python python/ab_studio.py \
+ab-motion \
   --style 3d_cinematic \
   --ratio 16:9 \
   --duration 5 \
