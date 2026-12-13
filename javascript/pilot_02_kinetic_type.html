@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AB Motion Pilot 02 — Kinetic Typography (THEYO)</title>
+<link rel="stylesheet" href="../assets/fonts/inter.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #121316;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    color: #F4F1EA;
+  }
+  #stage {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background-color: #121316;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  .safe-box {
+    position: absolute; inset: 0;
+    padding: 72px 110px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  body.vertical .safe-box {
+    padding: 230px 115px 340px 80px;
+  }
+
+  /* Scene 1: Kinetic Hook */
+  #scene1 {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: inherit;
+  }
+  .tag {
+    display: inline-block; align-self: flex-start;
+    padding: 10px 18px; border-radius: 8px;
+    border: 1px solid #D97757; background: rgba(217,119,87,0.12);
+    color: #D97757; font-family: 'Consolas', monospace;
+    font-size: 20px; font-weight: 700; letter-spacing: 0.08em;
+    margin-bottom: 28px;
+  }
+  .kinetic-line {
+    font-size: 86px; font-weight: 900; line-height: 1.04;
+    letter-spacing: -0.03em; overflow: hidden;
+  }
+  body.vertical .kinetic-line { font-size: 74px; }
+  .word { display: inline-block; margin-right: 0.24em; }
+  .accent-terra { color: #D97757; font-style: italic; }
+  .accent-emerald { color: #10B981; }
+
+  /* Scene 2: Warm Paper Editorial Card */
+  #scene2 {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: inherit; opacity: 0;
+    perspective: 1200px;
+  }
+  .paper-card {
+    width: 100%; max-width: 1120px;
+    background: #F4F1EA; color: #18181B;
+    border-radius: 22px; padding: 54px 60px;
+    box-shadow: 0 36px 90px rgba(0,0,0,0.55);
+    border: 2px solid rgba(24,24,27,0.08);
+    transform-origin: center center;
+  }
+  body.vertical .paper-card { padding: 44px 40px; }
+  .paper-meta {
+    font-family: 'Consolas', monospace; font-size: 18px;
+    color: #71717A; text-transform: uppercase; letter-spacing: 0.1em;
+    margin-bottom: 22px; display: flex; justify-content: space-between;
+  }
+  .paper-quote {
+    font-size: 46px; font-weight: 800; line-height: 1.24;
+    margin-bottom: 34px;
+  }
+  body.vertical .paper-quote { font-size: 38px; }
+  .hl-wrap {
+    position: relative; display: inline-block; padding: 0 8px; z-index: 1;
+  }
+  .hl-bar {
+    position: absolute; left: 0; top: 8%; bottom: 6%; width: 0%;
+    background: #FDE047; z-index: -1; border-radius: 4px;
+  }
+  .bento-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  body.vertical .bento-row { grid-template-columns: 1fr; gap: 14px; }
+  .bento {
+    background: #FFFFFF; border: 1.5px solid #E4E4E7;
+    border-radius: 14px; padding: 20px 22px;
+  }
+  .bento-num { font-size: 34px; font-weight: 900; color: #D97757; }
+  .bento-txt { font-size: 18px; color: #3F3F46; margin-top: 4px; font-weight: 600; }
+
+  /* Scene 3: Outro Signature */
+  #scene3 {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: inherit; opacity: 0; text-align: center;
+  }
+  .sig-title { font-size: 72px; font-weight: 900; letter-spacing: -0.02em; }
+  body.vertical .sig-title { font-size: 56px; }
+  .sig-sub {
+    margin-top: 18px; font-size: 28px; color: #A1A1AA;
+    font-family: 'Consolas', monospace;
+  }
+  #progress {
+    position: absolute; left: 0; bottom: 0; height: 6px; width: 0%;
+    background: linear-gradient(90deg, #D97757, #10B981);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="safe-box">
+    <div id="scene1">
+      <div class="tag">01 // TYPOGRAPHIE CINÉTIQUE</div>
+      <div class="kinetic-line">
+        <span class="word">99%</span>
+        <span class="word">FONT</span>
+        <span class="word">DU</span>
+        <span class="word accent-terra">SLIDE</span>
+      </div>
+      <div class="kinetic-line" style="margin-top: 10px;">
+        <span class="word">PASSEZ</span>
+        <span class="word">AU</span>
+        <span class="word accent-emerald">MOTION</span>
+      </div>
+    </div>
+
+    <div id="scene2">
+      <div class="paper-card">
+        <div class="paper-meta">
+          <span>AB MOTION STUDIO // CHARTE THEYO</span>
+          <span>30 FPS DETERMINISTE</span>
+        </div>
+        <div class="paper-quote">
+          Une animation claire vaut mieux que dix
+          <span class="hl-wrap">transitions sans sens<span class="hl-bar"></span></span>.
+        </div>
+        <div class="bento-row">
+          <div class="bento"><div class="bento-num">0 €</div><div class="bento-txt">Zéro abonnement requis</div></div>
+          <div class="bento"><div class="bento-num">100 %</div><div class="bento-txt">HTML5 + GSAP local</div></div>
+          <div class="bento"><div class="bento-num">16:9 &amp; 9:16</div><div class="bento-txt">Safe-zones sociales</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="scene3">
+      <div class="tag" style="align-self:center; border-color:#10B981; color:#10B981; background:rgba(16,185,129,0.12);">SIGNATURE VISUELLE</div>
+      <div class="sig-title">LE CONDENSÉ <span class="accent-terra">IA</span></div>
+      <div class="sig-sub">A.B SOLUTIONS × ANTIGRAVITY</div>
+    </div>
+  </div>
+  <div id="progress"></div>
+</div>
+
+<script>
+  const qs = new URLSearchParams(location.search);
+  const w = parseInt(qs.get('w') || '1920', 10);
+  const h = parseInt(qs.get('h') || '1080', 10);
+  const dur = parseFloat(qs.get('dur') || '6');
+  if (h > w) document.body.classList.add('vertical');
+
+  const tl = gsap.timeline({ paused: true });
+
+  // Scene 1: 0.0 -> 2.1s
+  tl.from('#scene1 .tag', { y: -24, opacity: 0, duration: 0.35, ease: 'power3.out' }, 0.0);
+  tl.from('#scene1 .word', {
+    y: 70, opacity: 0, stagger: 0.09, duration: 0.48, ease: 'back.out(1.6)'
+  }, 0.12);
+  tl.to('#scene1', { y: -40, opacity: 0, duration: 0.35, ease: 'power2.in' }, 1.85);
+
+  // Scene 2: 2.05 -> 4.65s
+  tl.to('#scene2', { opacity: 1, duration: 0.3 }, 2.05);
+  tl.from('.paper-card', {
+    rotationX: 12, rotationY: -6, scale: 0.9, y: 50, duration: 0.65, ease: 'power3.out'
+  }, 2.05);
+  tl.to('.hl-bar', { width: '100%', duration: 0.65, ease: 'power2.inOut' }, 2.65);
+  tl.from('.bento', { y: 24, opacity: 0, stagger: 0.14, duration: 0.4, ease: 'power2.out' }, 2.95);
+  tl.to('#scene2', { scale: 0.94, opacity: 0, duration: 0.35, ease: 'power2.in' }, 4.45);
+
+  // Scene 3: 4.6 -> dur
+  tl.to('#scene3', { opacity: 1, duration: 0.4, ease: 'power2.out' }, 4.65);
+  tl.from('#scene3 .sig-title', { scale: 0.85, opacity: 0, duration: 0.5, ease: 'back.out(1.5)' }, 4.7);
+  tl.from('#scene3 .sig-sub', { y: 18, opacity: 0, duration: 0.4, ease: 'power2.out' }, 4.95);
+
+  // Progress bar across full duration
+  tl.to('#progress', { width: '100%', duration: dur, ease: 'none' }, 0);
+
+  window.__renderAtTime = (t) => {
+    tl.seek(Math.max(0, Math.min(dur, t)), false);
+  };
+
+  document.fonts.ready.then(() => {
+    window.__STUDIO_READY = true;
+  });
+</script>
+</body>
+</html>

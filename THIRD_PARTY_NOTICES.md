@@ -1,0 +1,22 @@
+# Third-Party Notices
+
+AB Motion Studio includes or loads the following third-party open-source and external libraries:
+
+1. **Three.js & three.quarks** (`assets/vendor/three.core.js`, `three.module.js`, `three.quarks.esm.js`)
+   - License: MIT License (see `assets/vendor/THREE-LICENSE.txt`).
+
+2. **Lottie Web** (`assets/vendor/lottie.min.js`)
+   - License: MIT License (Airbnb).
+
+3. **Tweakpane** (`assets/vendor/tweakpane.min.js`)
+   - License: MIT License.
+
+4. **clip runtime (from huashu-art-motion)** (`assets/vendor/clip/`)
+   - Source: https://github.com/alchaincyf/huashu-art-motion
+   - License: MIT License (see `assets/vendor/clip/LICENSE` and `assets/vendor/clip/NOTICE.md`).
+
+5. **Inter Font** (`assets/fonts/inter-*.woff2`)
+   - License: SIL Open Font License 1.1 (Rasmus Andersson).
+
+6. **GSAP** (loaded at runtime via jsDelivr CDN in HTML labs)
+   - Not redistributed in this repository. Subject to the GSAP Standard "no charge" license (https://gsap.com/standard-license). Review GSAP licensing terms for commercial or SaaS redistribution.

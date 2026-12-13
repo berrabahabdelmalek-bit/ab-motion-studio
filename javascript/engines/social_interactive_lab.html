@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AB Motion Social Interactive Lab v3</title>
+<link rel="stylesheet" href="../../assets/fonts/inter.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #090A0D; color: #FFFFFF;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+  }
+  #stage {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background: #090A0D;
+  }
+  /* Subtle architectural square grid + registration marks */
+  #grid-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.038) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.038) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .reg { position: absolute; z-index: 4; color: rgba(255,255,255,0.22); font-family: Consolas, monospace; font-size: 22px; }
+  .reg.tl { left: 34px; top: 96px; }
+  .reg.tr { right: 34px; top: 96px; }
+
+  /* Top segmented progress bar (Pierrick.ia style) */
+  #top-seg {
+    position: absolute; left: 54px; right: 54px; top: 68px; z-index: 30;
+    display: flex; gap: 8px; height: 6px;
+  }
+  .seg {
+    flex: 1; background: rgba(255,255,255,0.14); border-radius: 99px; overflow: hidden;
+  }
+  .seg-fill {
+    height: 100%; width: 0%; background: #F47121; border-radius: 99px;
+  }
+  .seg.done .seg-fill { width: 100%; }
+
+  /* Main 3-zone vertical layout */
+  #cam {
+    position: absolute; inset: 0; z-index: 10;
+    transform-origin: 50% 45%;
+  }
+  #layout {
+    position: absolute; inset: 0;
+    padding: 135px 68px 365px 68px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  body.landscape #layout {
+    padding: 88px 140px 140px 140px;
+  }
+
+  /* Header zone */
+  .head-wrap { width: 100%; text-align: center; margin-bottom: 26px; }
+  .step-row {
+    display: inline-flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  }
+  .step-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(145deg, #FF8133, #D95514);
+    box-shadow: 0 6px 18px rgba(244,113,33,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 20px; color: #fff;
+  }
+  .eyebrow {
+    font-family: Consolas, monospace; font-size: 20px; font-weight: 800;
+    letter-spacing: 0.14em; color: #F47121; text-transform: uppercase;
+  }
+  .headline {
+    font-size: 70px; font-weight: 900; line-height: 0.98;
+    letter-spacing: -0.03em; text-transform: uppercase;
+  }
+  body.landscape .headline { font-size: 62px; }
+  .hl-orange { color: #F47121; }
+
+  /* macOS glass window centerpiece */
+  .mac-win {
+    width: 100%; max-width: 920px;
+    background: rgba(18, 20, 27, 0.94);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 22px; overflow: hidden;
+    box-shadow: 0 28px 75px rgba(0,0,0,0.65), 0 0 0 1px rgba(244,113,33,0.12);
+  }
+  .mac-bar {
+    height: 44px; background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 9px; padding: 0 18px;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #FF5F56; }
+  .dot.y { background: #FFBD2E; }
+  .dot.g { background: #27C93F; }
+  .mac-title {
+    margin-left: 10px; font-family: Consolas, monospace;
+    font-size: 16px; color: #94A3B8;
+  }
+  .mac-body { padding: 26px; position: relative; }
+
+  /* Animated cursor */
+  #cursor {
+    position: absolute; z-index: 40; pointer-events: none;
+    width: 34px; height: 34px; opacity: 0;
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.6));
+  }
+
+  /* Perspective 3D grid floor + AB-Bot mascot footer */
+  #floor-wrap {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 220px; z-index: 6;
+    overflow: hidden; pointer-events: none;
+    perspective: 420px;
+  }
+  #floor-grid {
+    position: absolute; left: -35%; right: -35%; top: 18px; height: 380px;
+    transform: rotateX(68deg);
+    transform-origin: 50% 0%;
+    background-image:
+      linear-gradient(to right, rgba(244,113,33,0.34) 2px, transparent 2px),
+      linear-gradient(to bottom, rgba(244,113,33,0.28) 2px, transparent 2px);
+    background-size: 64px 64px;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95), transparent 85%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95), transparent 85%);
+  }
+  #mascot {
+    position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%);
+    width: 82px; height: 82px; z-index: 15; pointer-events: none;
+    filter: drop-shadow(0 12px 24px rgba(244,113,33,0.45));
+  }
+  body.landscape #floor-wrap, body.landscape #mascot { display: none; }
+
+  /* Pattern Interrupt full-bleed orange card */
+  #interrupt-bg {
+    position: absolute; inset: 0; z-index: 25; display: none;
+    background: radial-gradient(circle at 50% 48%, #FF8B3D 0%, #F47121 52%, #C94D0B 100%);
+    flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .sunburst {
+    position: absolute; inset: -40%;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.08) 0deg 10deg, transparent 10deg 20deg);
+  }
+  .big-num {
+    position: relative; font-size: 360px; font-weight: 900; line-height: 0.85;
+    color: #FAF6F0;
+    text-shadow: 14px 18px 0px #9E3404, 0 28px 60px rgba(0,0,0,0.3);
+  }
+  .int-top { position: relative; font-size: 54px; font-weight: 900; color: #111; letter-spacing: 0.08em; margin-bottom: 12px; }
+  .int-bot { position: relative; font-size: 62px; font-weight: 900; color: #111; letter-spacing: 0.05em; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid-bg"></div>
+  <div class="reg tl">+</div>
+  <div class="reg tr">+</div>
+  <div id="top-seg"></div>
+
+  <div id="cam">
+    <div id="layout"></div>
+  </div>
+
+  <div id="interrupt-bg">
+    <div class="sunburst" id="sunburst"></div>
+    <div class="int-top" id="int-top"></div>
+    <div class="big-num" id="int-num"></div>
+    <div class="int-bot" id="int-bot"></div>
+  </div>
+
+  <div id="floor-wrap"><div id="floor-grid"></div></div>
+  <!-- Expressive inline SVG AB-Bot mascot -->
+  <svg id="mascot" viewBox="0 0 120 120">
+    <g id="m-body">
+      <path d="M60 6 L71 26 L93 15 L89 38 L112 43 L96 60 L112 77 L89 82 L93 105 L71 94 L60 114 L49 94 L27 105 L31 82 L8 77 L24 60 L8 43 L31 38 L27 15 L49 26 Z" fill="#F47121" stroke="#FF9F5A" stroke-width="2.5"/>
+      <g id="m-eyes">
+        <ellipse cx="46" cy="56" rx="5.5" ry="7.5" fill="#141210"/>
+        <ellipse cx="74" cy="56" rx="5.5" ry="7.5" fill="#141210"/>
+        <circle cx="48" cy="53" r="2" fill="#FFF"/>
+        <circle cx="76" cy="53" r="2" fill="#FFF"/>
+      </g>
+      <path d="M47 72 Q60 82 73 72" fill="none" stroke="#141210" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+  </svg>
+</div>
+
+<script>
+  const qs = new URLSearchParams(location.search);
+  const w = parseInt(qs.get('w') || '1080', 10);
+  const h = parseInt(qs.get('h') || '1920', 10);
+  const dur = parseFloat(qs.get('dur') || '3.5');
+  const styleId = qs.get('style') || 'video_player_window';
+  let params = {};
+  try { params = JSON.parse(qs.get('params') || '{}'); } catch (_) {}
+
+  if (w > h) document.body.classList.add('landscape');
+  const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  const stepIdx = parseInt(params.step || '1', 10);
+  const totalSteps = parseInt(params.total_steps || '8', 10);
+  const topSeg = document.getElementById('top-seg');
+  for (let i = 1; i <= totalSteps; i++) {
+    const d = document.createElement('div');
+    d.className = 'seg' + (i < stepIdx ? ' done' : '');
+    d.innerHTML = `<div class="seg-fill" id="${i === stepIdx ? 'cur-seg' : ''}"></div>`;
+    topSeg.appendChild(d);
+  }
+
+  const eyebrow = params.eyebrow || `ÉTAPE ${stepIdx} / ${totalSteps}`;
+  const titleTop = params.title_top || 'UNE IA FAIT';
+  const titleAccent = params.title_accent || 'LE MONTAGE';
+  const layout = document.getElementById('layout');
+  const tl = gsap.timeline({ paused: true });
+
+  const cursorSvg = `
+    <svg id="cursor" viewBox="0 0 32 32">
+      <path d="M5 3 L26 15 L16 18 L12 28 Z" fill="#FFFFFF" stroke="#090A0D" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`;
+
+  const headerHtml = `
+    <div class="head-wrap">
+      <div class="step-row">
+        <div class="step-badge">${esc(params.badge || stepIdx)}</div>
+        <div class="eyebrow">${esc(eyebrow)}</div>
+      </div>
+      <div class="headline">
+        <div>${esc(titleTop)}</div>
+        <div class="hl-orange">${esc(titleAccent)}</div>
+      </div>
+    </div>`;
+
+  // Snap-in & subtle breathing camera
+  tl.fromTo('#cam', { scale: 1.08, y: 14 }, { scale: 1.0, y: 0, duration: 0.25, ease: 'power3.out' }, 0);
+  if (document.getElementById('cur-seg')) {
+    tl.to('#cur-seg', { width: '100%', duration: dur, ease: 'none' }, 0);
+  }
+
+  let brollCanvasDrawer = null;
+
+  if (styleId === 'video_player_window') {
+    layout.innerHTML = headerHtml + `
+      <div class="mac-win" id="mw">
+        <div class="mac-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mac-title">${esc(params.filename || 'prompt_chaos_demo.mp4')}</span>
+        </div>
+        <div class="mac-body" style="padding:16px;">
+          <div style="position:relative;border-radius:14px;overflow:hidden;background:#05080F;">
+            <canvas id="broll" width="840" height="472" style="width:100%;height:auto;display:block;"></canvas>
+            <div style="position:absolute;left:18px;top:18px;background:rgba(239,68,68,0.9);color:#fff;font-family:Consolas,monospace;font-size:16px;font-weight:800;padding:6px 14px;border-radius:8px;" id="warn-tag">${esc(params.overlay_tag || '⚠ PROMPT SANS STRUCTURE')}</div>
+            <div style="position:absolute;left:20px;right:20px;bottom:18px;height:6px;background:rgba(255,255,255,0.22);border-radius:99px;overflow:hidden;">
+              <div id="playbar" style="height:100%;width:0%;background:#FFFFFF;border-radius:99px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const bcan = document.getElementById('broll');
+    const bctx = bcan.getContext('2d');
+    brollCanvasDrawer = (t) => {
+      const W = 840, H = 472;
+      bctx.fillStyle = '#070C18';
+      bctx.fillRect(0, 0, W, H);
+      // Cinematic 3D radar/orb wireframe & floating prompt fragments
+      const g = bctx.createRadialGradient(W*0.58, H*0.42, 10, W*0.58, H*0.42, 320);
+      g.addColorStop(0, 'rgba(244,113,33,0.45)');
+      g.addColorStop(0.5, 'rgba(56,189,248,0.18)');
+      g.addColorStop(1, 'rgba(7,12,24,0)');
+      bctx.fillStyle = g;
+      bctx.fillRect(0, 0, W, H);
+      // Perspective ground waves
+      bctx.strokeStyle = 'rgba(56,189,248,0.28)';
+      bctx.lineWidth = 1.6;
+      for (let row = 0; row < 10; row++) {
+        bctx.beginPath();
+        const yBase = 260 + row * 22;
+        for (let x = 0; x <= W; x += 24) {
+          const dy = Math.sin(x * 0.015 + t * 3.5 + row * 0.6) * (8 + row * 1.4);
+          if (x === 0) bctx.moveTo(x, yBase + dy); else bctx.lineTo(x, yBase + dy);
+        }
+        bctx.stroke();
+      }
+      // Rotating wireframe sphere
+      const cx = W * 0.56, cy = H * 0.42, rad = 115;
+      bctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      bctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const ang = t * 0.9 + (i * Math.PI) / 6;
+        bctx.beginPath();
+        bctx.ellipse(cx, cy, Math.abs(Math.cos(ang)) * rad + 6, rad, 0, 0, Math.PI * 2);
+        bctx.stroke();
+      }
+      // Floating random prompt error lines
+      bctx.font = 'bold 17px Consolas, monospace';
+      ['> prompt_v1: retry...', '> timeout 429', '> output instable...'].forEach((txt, idx) => {
+        const px = 42 + Math.sin(t * 2 + idx) * 14;
+        const py = 120 + idx * 46;
+        bctx.fillStyle = idx === 1 ? '#F87171' : 'rgba(244,241,234,0.65)';
+        bctx.fillText(txt, px, py);
+      });
+    };
+    tl.from('#mw', { y: 40, opacity: 0, duration: 0.35, ease: 'power3.out' }, 0);
+    tl.to('#playbar', { width: '100%', duration: dur, ease: 'none' }, 0);
+    tl.to('#warn-tag', { scale: 1.06, duration: 0.25, yoyo: true, repeat: 3 }, 0.3);
+
+  } else if (styleId === 'ai_chat_composer') {
+    const files = params.files || ['script_hook.md', 'workflow_agents.json', 'broll_3d.mp4', 'voix_remy.wav'];
+    const promptTxt = params.prompt || 'Automatise le montage complet en 9:16.';
+    layout.innerHTML = headerHtml + `
+      <div class="mac-win" id="mw">
+        <div class="mac-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mac-title">AB-Agent Studio // Orchestrateur</span>
+        </div>
+        <div class="mac-body">
+          ${cursorSvg}
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px;">
+            ${files.map((f, i) => `<div class="fpill" style="padding:10px 16px;border-radius:12px;border:1.5px solid #F47121;background:rgba(244,113,33,0.12);font-family:Consolas,monospace;font-size:18px;color:#FFE4D1;">📄 ${esc(f)}</div>`).join('')}
+          </div>
+          <div style="background:#0C0E14;border:1.5px solid rgba(255,255,255,0.15);border-radius:16px;padding:22px;min-height:140px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-size:26px;font-weight:600;color:#F8FAFC;line-height:1.35;">
+              <span id="typed"></span><span id="caret" style="color:#F47121;">|</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;">
+              <span style="font-family:Consolas,monospace;font-size:17px;color:#94A3B8;background:rgba(255,255,255,0.06);padding:8px 14px;border-radius:10px;">Multi-Agents Local ▾</span>
+              <div id="send-btn" style="padding:12px 24px;border-radius:12px;background:#F47121;color:#fff;font-weight:800;font-size:20px;box-shadow:0 8px 20px rgba(244,113,33,0.4);">LANCER ▲</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    tl.from('#mw', { y: 35, opacity: 0, duration: 0.35 }, 0);
+    tl.from('.fpill', { scale: 0.8, opacity: 0, stagger: 0.12, duration: 0.25, ease: 'back.out(1.6)' }, 0.15);
+    const typeObj = { n: 0 };
+    tl.to(typeObj, {
+      n: promptTxt.length, duration: Math.max(0.8, dur * 0.55), ease: 'none',
+      onUpdate: () => { document.getElementById('typed').textContent = promptTxt.slice(0, Math.round(typeObj.n)); }
+    }, 0.25);
+    tl.to('#cursor', { opacity: 1, left: '78%', top: '78%', duration: 0.55, ease: 'power2.out' }, dur * 0.62);
+    tl.to('#send-btn', { scale: 0.92, backgroundColor: '#22C55E', duration: 0.14, yoyo: true, repeat: 1 }, dur * 0.82);
+
+  } else if (styleId === 'pattern_interrupt_card') {
+    document.getElementById('top-seg').style.display = 'none';
+    document.getElementById('floor-wrap').style.display = 'none';
+    const intBg = document.getElementById('interrupt-bg');
+    intBg.style.display = 'flex';
+    document.getElementById('int-top').textContent = params.int_top || 'SEULEMENT';
+    const intNumVal = String(params.int_num || '3');
+    const intNumEl = document.getElementById('int-num');
+    intNumEl.textContent = intNumVal;
+    if (intNumVal.length > 2) intNumEl.style.fontSize = intNumVal.length > 4 ? '210px' : '270px';
+    document.getElementById('int-bot').textContent = params.int_bot || 'AGENTS';
+    document.getElementById('mascot').style.bottom = '280px';
+    document.getElementById('mascot').style.left = '76%';
+    tl.to('#sunburst', { rotation: 28, duration: dur, ease: 'none' }, 0);
+    tl.from('#int-num', { scale: 0.4, rotation: -8, duration: 0.38, ease: 'back.out(2)' }, 0);
+    tl.from(['#int-top', '#int-bot'], { y: 24, opacity: 0, stagger: 0.1, duration: 0.3 }, 0.08);
+
+  } else if (styleId === 'terminal_live') {
+    const cmds = params.cmds || [
+      '> agent_01: script_hook.md  [OK]',
+      '> agent_02: media_3d_broll  [OK]',
+      '> agent_03: ffmpeg_nvenc    [100%]'
+    ];
+    layout.innerHTML = headerHtml + `
+      <div class="mac-win" id="mw">
+        <div class="mac-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mac-title">TERMINAL // PIPELINE EN DIRECT</span>
+        </div>
+        <div class="mac-body" style="background:#0B0E14;font-family:Consolas,monospace;">
+          ${cmds.map((c, i) => `
+            <div class="tline" id="tl${i}" style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px;margin-bottom:14px;border-radius:14px;background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);font-size:23px;">
+              <span style="color:#E2E8F0;">${esc(c)}</span>
+              <span class="tchk" style="color:#22C55E;font-weight:900;opacity:0;">✓</span>
+            </div>`).join('')}
+          <div style="margin-top:18px;height:12px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;">
+            <div id="tbar" style="height:100%;width:0%;background:linear-gradient(90deg,#F47121,#22C55E);"></div>
+          </div>
+        </div>
+      </div>`;
+    const stepD = (dur * 0.82) / cmds.length;
+    cmds.forEach((_, i) => {
+      const at = 0.1 + i * stepD;
+      tl.from(`#tl${i}`, { x: -30, opacity: 0, duration: 0.3, ease: 'power2.out' }, at);
+      tl.to(`#tl${i}`, { borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.10)', duration: 0.25 }, at + stepD * 0.45);
+      tl.to(`#tl${i} .tchk`, { opacity: 1, scale: 1.25, duration: 0.2, ease: 'back.out(2)' }, at + stepD * 0.45);
+    });
+    tl.to('#tbar', { width: '100%', duration: dur * 0.85, ease: 'power1.inOut' }, 0.1);
+
+  } else if (styleId === 'timeline_editor') {
+    const waveBars = Array.from({ length: 34 }, (_, i) => 16 + Math.round(Math.abs(Math.sin(i * 0.75) * Math.cos(i * 0.35)) * 46));
+    layout.innerHTML = headerHtml + `
+      <div class="mac-win" id="mw">
+        <div class="mac-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mac-title">TIMELINE // MONTAGE AUTO</span>
+          <span id="tc" style="margin-left:auto;font-family:Consolas,monospace;color:#F47121;font-weight:800;">00:00:00</span>
+        </div>
+        <div class="mac-body" style="position:relative;padding-top:34px;padding-bottom:34px;">
+          <div id="playhead" style="position:absolute;left:26px;top:12px;bottom:12px;width:4px;background:#F47121;z-index:20;box-shadow:0 0 14px #F47121;"></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+            <span style="width:42px;font-family:Consolas,monospace;font-size:18px;color:#94A3B8;">V1</span>
+            <div style="flex:1;display:flex;gap:10px;">
+              <div class="vclip" style="flex:1.2;height:78px;border-radius:12px;background:#F47121;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;border:2.5px dashed #fff;">HOOK</div>
+              <div class="vclip" style="flex:1.5;height:78px;border-radius:12px;background:#38BDF8;color:#090A0D;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;">MÉDIAS 3D</div>
+              <div class="vclip" style="flex:1.3;height:78px;border-radius:12px;background:#22C55E;color:#090A0D;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;">EXPORT</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="width:42px;font-family:Consolas,monospace;font-size:18px;color:#94A3B8;">A1</span>
+            <div style="flex:1;height:72px;background:rgba(255,255,255,0.04);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:6px;">
+              ${waveBars.map((bh, idx) => `<div style="flex:1;height:${bh}px;border-radius:4px;background:${idx % 3 === 0 ? '#F47121' : '#64748B'};"></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    tl.from('.vclip', { scaleX: 0.6, opacity: 0, stagger: 0.18, duration: 0.35, ease: 'back.out(1.5)' }, 0.05);
+    tl.to('#playhead', { left: '92%', duration: dur, ease: 'none' }, 0);
+    const tco = { s: 0 };
+    tl.to(tco, {
+      s: dur, duration: dur, ease: 'none',
+      onUpdate: () => {
+        const ms = Math.floor((tco.s % 1) * 30);
+        document.getElementById('tc').textContent = `00:00:0${Math.floor(tco.s)}:${String(ms).padStart(2,'0')}`;
+      }
+    }, 0);
+
+  } else if (styleId === 'comparison_cards') {
+    const lT = params.left_title || 'AVANT • 4 HEURES';
+    const lS = params.left_sub || 'Montage manuel répétitif';
+    const rT = params.right_title || 'APRÈS • QUELQUES MIN';
+    const rS = params.right_sub || 'Automatisation multi-agents';
+    layout.innerHTML = headerHtml + `
+      <div style="width:100%;max-width:900px;display:flex;flex-direction:${w>h?'row':'column'};gap:22px;">
+        <div id="c1" style="flex:1;background:rgba(255,255,255,0.04);border:2px solid rgba(248,113,113,0.45);border-radius:22px;padding:30px;">
+          <div style="font-family:Consolas,monospace;font-size:18px;color:#F87171;font-weight:800;">✕ MÉTHODE LENTE</div>
+          <div style="font-size:40px;font-weight:900;margin-top:8px;">${esc(lT)}</div>
+          <div style="font-size:24px;color:#94A3B8;margin-top:6px;">${esc(lS)}</div>
+        </div>
+        <div id="c2" style="flex:1;background:rgba(34,197,94,0.10);border:2.5px solid #22C55E;border-radius:22px;padding:30px;box-shadow:0 20px 50px rgba(34,197,94,0.2);">
+          <div style="font-family:Consolas,monospace;font-size:18px;color:#22C55E;font-weight:800;">✓ AB MOTION STUDIO</div>
+          <div style="font-size:40px;font-weight:900;margin-top:8px;color:#FFFFFF;">${esc(rT)}</div>
+          <div style="font-size:24px;color:#CBD5E1;margin-top:6px;">${esc(rS)}</div>
+        </div>
+      </div>`;
+    tl.from('#c1', { x: -45, opacity: 0, duration: 0.35 }, 0);
+    tl.to('#c1', { opacity: 0.38, scale: 0.96, duration: 0.3 }, dur * 0.45);
+    tl.from('#c2', { x: 45, opacity: 0, scale: 0.92, duration: 0.4, ease: 'back.out(1.6)' }, dur * 0.42);
+
+  } else if (styleId === 'bento_matrix_live') {
+    const cards = params.cards || [
+      ['FRANCE & EUROPE', 'Adoption massive'],
+      ['0 € / MOIS', 'Zéro abonnement'],
+      ['100 % LOCAL', 'NVIDIA NVENC'],
+      ['PRÊT À PUBLIER', 'Qualité studio ✓']
+    ];
+    layout.innerHTML = headerHtml + `
+      <div class="mac-win" id="mw">
+        <div class="mac-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mac-title">ÉCOSYSTÈME // CRÉATEURS</span>
+        </div>
+        <div class="mac-body" style="position:relative;">
+          ${cursorSvg}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            ${cards.map((c, i) => `
+              <div class="bcard" id="bc${i}" style="background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.12);border-radius:16px;padding:24px;opacity:0.38;">
+                <div style="font-size:26px;font-weight:900;color:#fff;">${esc(c[0])}</div>
+                <div style="font-size:19px;color:#94A3B8;margin-top:6px;">${esc(c[1])}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    const sd = (dur * 0.85) / cards.length;
+    cards.forEach((_, i) => {
+      const at = i * sd;
+      tl.to(`#bc${i}`, { opacity: 1, borderColor: '#F47121', backgroundColor: 'rgba(244,113,33,0.14)', scale: 1.03, duration: 0.25 }, at);
+      if (i > 0) tl.to(`#bc${i-1}`, { opacity: 0.45, borderColor: 'rgba(255,255,255,0.14)', scale: 1.0, duration: 0.2 }, at);
+    });
+    tl.to('#cursor', { opacity: 1, left: '72%', top: '72%', duration: 0.4 }, dur * 0.55);
+
+  } else { // cta_interactive_card
+    const kw = params.keyword || 'STUDIO';
+    layout.innerHTML = headerHtml + `
+      <div class="mac-win" id="mw">
+        <div class="mac-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mac-title">PASSEZ À L'ACTION</span>
+        </div>
+        <div class="mac-body" style="display:flex;flex-direction:column;gap:20px;align-items:center;position:relative;">
+          ${cursorSvg}
+          <div style="display:flex;gap:18px;width:100%;align-items:center;">
+            <div style="flex:1;background:linear-gradient(135deg,#F47121,#9A3412);border-radius:16px;padding:24px;transform:rotate(-2deg);box-shadow:0 18px 40px rgba(244,113,33,0.35);">
+              <div style="font-family:Consolas,monospace;font-size:15px;opacity:0.9;">PACK COMPLET</div>
+              <div style="font-size:34px;font-weight:900;margin-top:4px;">AB MOTION</div>
+            </div>
+            <div style="flex:1.1;display:flex;flex-direction:column;gap:14px;">
+              <div id="sub-btn" style="padding:16px 20px;border-radius:14px;background:#FFFFFF;color:#090A0D;font-weight:900;font-size:22px;text-align:center;">S'ABONNER</div>
+              <div style="padding:14px 18px;border-radius:14px;background:#0C0E14;border:1.5px solid #F47121;font-family:Consolas,monospace;font-size:21px;">
+                💬 <span id="kw-typed"></span><span style="color:#F47121;">|</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const ko = { n: 0 };
+    tl.to(ko, {
+      n: kw.length, duration: dur * 0.45, ease: 'none',
+      onUpdate: () => { document.getElementById('kw-typed').textContent = kw.slice(0, Math.round(ko.n)); }
+    }, 0.25);
+    tl.to('#cursor', { opacity: 1, left: '72%', top: '34%', duration: 0.45 }, dur * 0.45);
+    tl.to('#sub-btn', { backgroundColor: '#22C55E', color: '#FFFFFF', scale: 0.94, duration: 0.16, onComplete: () => {
+      document.getElementById('sub-btn').textContent = '✓ ABONNÉ';
+    }}, dur * 0.68);
+  }
+
+  window.__renderAtTime = (t) => {
+    const tc = Math.max(0, Math.min(dur, t));
+    // Alive mascot bounce + periodic eye blink
+    const m = document.getElementById('mascot');
+    const eyes = document.getElementById('m-eyes');
+    if (m) {
+      const bob = Math.sin(tc * 5.2) * 7;
+      const rot = Math.sin(tc * 2.6) * 4;
+      m.style.transform = `translateX(-50%) translateY(${bob.toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
+    }
+    if (eyes) {
+      const blink = (tc % 2.6) > 2.48 ? 0.15 : 1.0;
+      eyes.setAttribute('transform', `translate(0 ${(56 * (1 - blink)).toFixed(2)}) scale(1 ${blink})`);
+    }
+    // Subtle scrolling 3D grid floor
+    const fg = document.getElementById('floor-grid');
+    if (fg) fg.style.backgroundPosition = `0px ${((tc * 80) % 64).toFixed(1)}px`;
+
+    if (brollCanvasDrawer) brollCanvasDrawer(tc);
+    tl.seek(tc, false);
+  };
+
+  document.fonts.ready.then(() => {
+    window.__renderAtTime(0);
+    window.__STUDIO_READY = true;
+  });
+</script>
+</body>
+</html>

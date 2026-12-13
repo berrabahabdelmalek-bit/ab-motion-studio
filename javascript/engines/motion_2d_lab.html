@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AB Motion 2D Lab v2 — Cinématique Vivante</title>
+<link rel="stylesheet" href="../../assets/fonts/inter.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script src="../../assets/vendor/lottie.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0B0D12; color: #F4F1EA;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+  }
+  #stage {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background: #0B0D12;
+  }
+  #bg-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1;
+  }
+  #cam {
+    position: absolute; inset: 0; z-index: 5;
+    transform-origin: 50% 48%;
+    will-change: transform;
+  }
+  #safe {
+    position: absolute; inset: 0; padding: 72px 110px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  body.vertical #safe { padding: 185px 95px 320px 75px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 10px; align-self: flex-start;
+    padding: 10px 20px; border-radius: 999px;
+    border: 1.5px solid var(--accent, #D97757);
+    background: rgba(15, 18, 26, 0.72);
+    backdrop-filter: blur(8px);
+    color: var(--accent, #D97757);
+    font-family: 'Consolas', monospace; font-size: 20px; font-weight: 700;
+    letter-spacing: 0.08em; margin-bottom: 24px;
+  }
+  .badge-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent, #D97757);
+    box-shadow: 0 0 12px var(--accent, #D97757);
+  }
+  .h1 {
+    font-size: 86px; font-weight: 900; line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-shadow: 0 12px 35px rgba(0,0,0,0.45);
+  }
+  body.vertical .h1 { font-size: 72px; }
+  .sub {
+    margin-top: 22px; font-size: 32px; color: #CBD5E1; line-height: 1.3; font-weight: 600;
+  }
+  body.vertical .sub { font-size: 28px; }
+  .ghost-num {
+    position: absolute; right: 40px; top: 140px; z-index: 2;
+    font-size: 340px; font-weight: 900; line-height: 1;
+    color: rgba(255,255,255,0.035); pointer-events: none;
+    letter-spacing: -0.05em;
+  }
+  body.vertical .ghost-num { font-size: 260px; top: 140px; right: 24px; }
+  #vignette {
+    position: absolute; inset: 0; z-index: 20; pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, transparent 52%, rgba(0,0,0,0.52) 100%);
+  }
+  #progress {
+    position: absolute; left: 0; bottom: 0; height: 6px; width: 0%;
+    background: linear-gradient(90deg, var(--accent, #D97757), #10B981);
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-canvas"></canvas>
+  <div class="ghost-num" id="ghost-num">01</div>
+  <div id="cam"><div id="safe"></div></div>
+  <div id="vignette"></div>
+  <div id="progress"></div>
+</div>
+
+<script>
+  const qs = new URLSearchParams(location.search);
+  const w = parseInt(qs.get('w') || '1920', 10);
+  const h = parseInt(qs.get('h') || '1080', 10);
+  const dur = parseFloat(qs.get('dur') || '4.5');
+  const styleId = qs.get('style') || 'kinetic_typography';
+  let params = {};
+  try { params = JSON.parse(qs.get('params') || '{}'); } catch (_) {}
+
+  if (h > w) document.body.classList.add('vertical');
+  const accent = params.accent || '#D97757';
+  document.documentElement.style.setProperty('--accent', accent);
+
+  const eyebrow = params.eyebrow || `AB MOTION // ${styleId.toUpperCase()}`;
+  const numMatch = eyebrow.match(/^(\d{2})/);
+  document.getElementById('ghost-num').textContent = numMatch ? numMatch[1] : 'AB';
+
+  const title = params.title || 'MOTION DESIGN VECTORIEL';
+  const highlight = params.highlight || 'Rendu déterministe 100 % local';
+  const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // --- Living background canvas (particles, drifting architectural grid, pulsing glow) ---
+  const bg = document.getElementById('bg-canvas');
+  bg.width = w; bg.height = h;
+  const bctx = bg.getContext('2d');
+  let seed = 777;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const particles = Array.from({ length: 65 }, () => ({
+    x: rnd() * w, y: rnd() * h,
+    vx: (rnd() - 0.5) * 45, vy: -25 - rnd() * 65,
+    r: 1.8 + rnd() * 4.2, a: 0.18 + rnd() * 0.55,
+    col: rnd() > 0.5 ? accent : '#38BDF8'
+  }));
+  let bgLightMode = false;
+  const beatTimes = Array.isArray(params.beat_times) ? params.beat_times : [];
+  function beatEnergy(t) {
+    let e = 0;
+    for (let i = 0; i < beatTimes.length; i++) {
+      const dt = t - beatTimes[i];
+      if (dt >= 0 && dt < 0.35) {
+        const v = Math.exp(-dt * 12.0);
+        if (v > e) e = v;
+      }
+    }
+    return e;
+  }
+
+  function drawLivingBg(t) {
+    const be = beatEnergy(t);
+    bctx.clearRect(0, 0, w, h);
+    bctx.fillStyle = bgLightMode ? '#F4F1EA' : '#0B0D12';
+    bctx.fillRect(0, 0, w, h);
+
+    // Ambient breathing radial glow (pulsed on librosa beats)
+    const gx = w * (0.5 + 0.14 * Math.sin(t * 0.9));
+    const gy = h * (0.42 + 0.08 * Math.cos(t * 0.7));
+    const grad = bctx.createRadialGradient(gx, gy, 20, gx, gy, Math.max(w, h) * (0.62 + be * 0.12));
+    if (bgLightMode) {
+      grad.addColorStop(0, `rgba(217, 119, 87, ${(0.14 + be * 0.12).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(244, 241, 234, 0)');
+    } else {
+      grad.addColorStop(0, `rgba(217, 119, 87, ${(0.22 + be * 0.22).toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(56, 189, 248, ${(0.09 + be * 0.10).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(11, 13, 18, 0)');
+    }
+    bctx.fillStyle = grad;
+    bctx.fillRect(0, 0, w, h);
+
+    // Drifting grid
+    const step = 76;
+    const ox = (t * 22) % step;
+    const oy = (t * 14) % step;
+    bctx.strokeStyle = bgLightMode ? 'rgba(24,24,27,0.055)' : 'rgba(255,255,255,0.045)';
+    bctx.lineWidth = 1;
+    bctx.beginPath();
+    for (let x = -step + ox; x < w + step; x += step) { bctx.moveTo(x, 0); bctx.lineTo(x, h); }
+    for (let y = -step + oy; y < h + step; y += step) { bctx.moveTo(0, y); bctx.lineTo(w, y); }
+    bctx.stroke();
+
+    // Floating particles
+    particles.forEach((pt) => {
+      const px = ((pt.x + pt.vx * t) % w + w) % w;
+      const py = ((pt.y + pt.vy * t) % h + h) % h;
+      bctx.globalAlpha = pt.a * (0.65 + 0.35 * Math.sin(t * 3 + pt.x));
+      bctx.fillStyle = bgLightMode && pt.col === '#38BDF8' ? '#10B981' : pt.col;
+      bctx.beginPath();
+      bctx.arc(px, py, pt.r, 0, Math.PI * 2);
+      bctx.fill();
+    });
+    bctx.globalAlpha = 1;
+  }
+
+  const safe = document.getElementById('safe');
+  const tl = gsap.timeline({ paused: true });
+
+  // Snap-in camera motion + continuous push-in (never static!)
+  tl.fromTo('#cam', { scale: 1.14, y: 18 }, { scale: 1.0, y: 0, duration: 0.28, ease: 'power3.out' }, 0);
+  tl.to('#cam', { scale: 1.06, duration: Math.max(0.5, dur - 0.3), ease: 'none' }, 0.3);
+
+  if (styleId === 'kinetic_typography') {
+    const words = title.split(/\s+/);
+    safe.innerHTML = `
+      <div class="badge" id="b0"><span class="badge-dot"></span>${esc(eyebrow)}</div>
+      <div class="h1" id="kw" style="display:flex;flex-direction:column;gap:8px;">
+        ${words.map((wd, i) => {
+          const isLast = i === words.length - 1;
+          return `<div style="overflow:hidden;"><span class="w" style="display:inline-block;color:${isLast ? accent : '#F4F1EA'};${isLast ? 'font-style:italic;font-size:1.12em;' : ''}">${esc(wd)}</span></div>`;
+        }).join('')}
+      </div>
+      <div style="margin-top:34px;position:relative;display:inline-block;align-self:flex-start;" id="subwrap">
+        <span id="hl" style="position:absolute;left:-10px;right:-10px;top:6%;bottom:4%;width:0%;background:#FACC15;border-radius:10px;z-index:0;"></span>
+        <span id="subt" style="position:relative;z-index:1;font-size:${h>w?'34px':'38px'};font-weight:900;color:#18181B;padding:4px 14px;">${esc(highlight)}</span>
+      </div>`;
+    tl.from('#b0', { x: -30, opacity: 0, duration: 0.25, ease: 'power3.out' }, 0);
+    tl.from('.w', { y: 110, skewY: 6, opacity: 0, stagger: 0.09, duration: 0.42, ease: 'back.out(1.7)' }, 0.06);
+    tl.from('#subwrap', { y: 24, opacity: 0, duration: 0.35 }, Math.min(0.85, dur * 0.35));
+    tl.to('#hl', { width: 'calc(100% + 20px)', duration: 0.55, ease: 'power2.inOut' }, Math.min(1.0, dur * 0.42));
+    // Mid-scene punch interrupt
+    if (dur > 2.2) {
+      tl.to('#kw', { scale: 1.07, duration: 0.16, ease: 'power2.out' }, dur * 0.62);
+      tl.to('#kw', { scale: 1.0, duration: 0.3, ease: 'power2.out' }, dur * 0.62 + 0.16);
+    }
+
+  } else if (styleId === 'futuristic_hud') {
+    safe.innerHTML = `
+      <div style="display:flex;flex-direction:${h>w?'column':'row'};align-items:center;gap:44px;">
+        <div style="position:relative;width:${h>w?'430px':'450px'};height:${h>w?'430px':'450px'};flex-shrink:0;">
+          <svg viewBox="0 0 400 400" style="width:100%;height:100%;">
+            <circle cx="200" cy="200" r="182" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="2"/>
+            <circle id="ring1" cx="200" cy="200" r="154" fill="none" stroke="${accent}" stroke-width="7" stroke-dasharray="140 50 30 35" style="transform-origin:200px 200px"/>
+            <circle id="ring2" cx="200" cy="200" r="115" fill="none" stroke="#10B981" stroke-width="5" stroke-dasharray="85 45" style="transform-origin:200px 200px"/>
+            <circle id="ring3" cx="200" cy="200" r="76" fill="none" stroke="#FACC15" stroke-width="3" stroke-dasharray="18 14" style="transform-origin:200px 200px"/>
+            <line id="scan" x1="25" y1="60" x2="375" y2="60" stroke="#38BDF8" stroke-width="2.5" opacity="0.7"/>
+            <text x="200" y="212" text-anchor="middle" fill="#F4F1EA" font-family="Consolas,monospace" font-size="48" font-weight="bold" id="pct">0%</text>
+          </svg>
+        </div>
+        <div>
+          <div class="badge" id="b0"><span class="badge-dot"></span>${esc(eyebrow)}</div>
+          <div class="h1" id="t0">${esc(title)}</div>
+          <div class="sub" id="s0" style="font-family:Consolas,monospace;color:#38BDF8;">${esc(highlight)}</div>
+        </div>
+      </div>`;
+    const counter = { v: 0 };
+    tl.to('#ring1', { rotation: 360, svgOrigin: '200 200', duration: dur, ease: 'none' }, 0);
+    tl.to('#ring2', { rotation: -270, svgOrigin: '200 200', duration: dur, ease: 'none' }, 0);
+    tl.to('#ring3', { rotation: 180, svgOrigin: '200 200', duration: dur, ease: 'none' }, 0);
+    tl.to('#scan', { attr: { y1: 340, y2: 340 }, duration: dur * 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0);
+    tl.to(counter, { v: 100, duration: dur * 0.72, ease: 'power2.out', onUpdate: () => {
+      document.getElementById('pct').textContent = Math.round(counter.v) + '%';
+    }}, 0.1);
+    tl.from(['#b0', '#t0', '#s0'], { x: 45, opacity: 0, stagger: 0.12, duration: 0.4, ease: 'power3.out' }, 0.05);
+
+  } else if (styleId === 'minimal_motion') {
+    bgLightMode = true;
+    document.getElementById('ghost-num').style.color = 'rgba(24,24,27,0.05)';
+    safe.innerHTML = `
+      <div style="border-left:8px solid #D97757;padding-left:38px;" id="blk">
+        <div style="font-family:Consolas,monospace;font-size:20px;letter-spacing:.14em;color:#D97757;font-weight:800;margin-bottom:18px;">${esc(eyebrow)}</div>
+        <div class="h1" style="color:#18181B;text-shadow:none;">${esc(title)}</div>
+        <div class="sub" style="color:#3F3F46;font-size:${h>w?'32px':'34px'};">${esc(highlight)}</div>
+      </div>
+      <div style="margin-top:46px;display:flex;gap:18px;" id="dots">
+        <div style="width:96px;height:16px;border-radius:8px;background:#18181B"></div>
+        <div style="width:48px;height:16px;border-radius:8px;background:#D97757"></div>
+        <div style="width:20px;height:16px;border-radius:8px;background:#10B981"></div>
+      </div>`;
+    // Instant readable entrance (no slow ghost fade!)
+    tl.from('#blk', { x: -55, duration: 0.45, ease: 'power3.out' }, 0);
+    tl.from('#dots > div', { scaleX: 0, transformOrigin: 'left', stagger: 0.12, duration: 0.4, ease: 'back.out(1.5)' }, 0.25);
+
+  } else if (styleId === 'glitch_effect') {
+    safe.innerHTML = `
+      <div class="badge"><span class="badge-dot"></span>${esc(eyebrow)}</div>
+      <div style="position:relative;">
+        <div class="h1" id="g1" style="position:relative;z-index:3;">${esc(title)}</div>
+        <div class="h1" id="g2" style="position:absolute;inset:0;color:#EF4444;z-index:2;opacity:.8;">${esc(title)}</div>
+        <div class="h1" id="g3" style="position:absolute;inset:0;color:#38BDF8;z-index:1;opacity:.8;">${esc(title)}</div>
+      </div>
+      <div class="sub" style="font-family:Consolas,monospace;color:#FCA5A5;">${esc(highlight)}</div>`;
+    for (let k = 0; k < 12; k++) {
+      const at = k * (dur / 12);
+      const dx = (k % 2 === 0 ? 1 : -1) * (8 + (k % 3) * 10);
+      tl.to('#g2', { x: dx, y: (k % 3) - 1, duration: 0.06 }, at);
+      tl.to('#g3', { x: -dx, y: 1 - (k % 3), duration: 0.06 }, at);
+      tl.to(['#g2', '#g3'], { x: 0, y: 0, duration: 0.09 }, at + 0.07);
+    }
+
+  } else if (styleId === 'whiteboard') {
+    bgLightMode = true;
+    document.getElementById('ghost-num').style.color = 'rgba(24,24,27,0.05)';
+    const wbBoxes = Array.isArray(params.boxes) && params.boxes.length === 3 ? params.boxes : ['1. SCRIPT', '2. MÉDIAS', '3. MONTAGE'];
+    // Active beat-by-beat progression across the entire duration (zero dead air!)
+    const stepDur = dur / 3;
+    safe.innerHTML = `
+      <div class="badge" style="background:#fff;border-color:#18181B;color:#18181B;"><span class="badge-dot" style="background:#D97757"></span>${esc(eyebrow)}</div>
+      <div class="h1" style="color:#18181B;text-shadow:none;margin-bottom:34px;">${esc(title)}</div>
+      <div style="display:flex;flex-direction:${h>w?'column':'row'};align-items:center;gap:22px;width:100%;">
+        <div class="wcard" id="wc0" style="flex:1;width:100%;background:#FFFFFF;border:3px solid #18181B;border-radius:22px;padding:28px 30px;box-shadow:0 18px 40px rgba(0,0,0,0.08);">
+          <div style="font-family:Consolas,monospace;font-size:16px;color:#71717A;font-weight:700;">AGENT 01</div>
+          <div style="font-size:34px;font-weight:900;color:#18181B;margin-top:4px;">${esc(wbBoxes[0])}</div>
+        </div>
+        <div class="wcard" id="wc1" style="flex:1;width:100%;background:#FFFFFF;border:3px solid #D97757;border-radius:22px;padding:28px 30px;box-shadow:0 18px 40px rgba(217,119,87,0.14);">
+          <div style="font-family:Consolas,monospace;font-size:16px;color:#D97757;font-weight:700;">AGENT 02</div>
+          <div style="font-size:34px;font-weight:900;color:#D97757;margin-top:4px;">${esc(wbBoxes[1])}</div>
+        </div>
+        <div class="wcard" id="wc2" style="flex:1;width:100%;background:#FFFFFF;border:3px solid #10B981;border-radius:22px;padding:28px 30px;box-shadow:0 18px 40px rgba(16,185,129,0.14);">
+          <div style="font-family:Consolas,monospace;font-size:16px;color:#10B981;font-weight:700;">AGENT 03</div>
+          <div style="font-size:34px;font-weight:900;color:#10B981;margin-top:4px;">${esc(wbBoxes[2])}</div>
+        </div>
+      </div>`;
+    // Active focus choreography across the 3 beats
+    tl.from('#wc0', { x: -60, opacity: 0, scale: 0.9, duration: 0.38, ease: 'back.out(1.6)' }, 0.05);
+    tl.from('#wc1', { x: 60, opacity: 0, scale: 0.9, duration: 0.38, ease: 'back.out(1.6)' }, stepDur * 0.95);
+    tl.to('#wc0', { opacity: 0.45, scale: 0.96, duration: 0.25 }, stepDur * 0.95);
+    tl.from('#wc2', { y: 60, opacity: 0, scale: 0.9, duration: 0.38, ease: 'back.out(1.6)' }, stepDur * 1.9);
+    tl.to('#wc1', { opacity: 0.45, scale: 0.96, duration: 0.25 }, stepDur * 1.9);
+    tl.to(['#wc0', '#wc1', '#wc2'], { opacity: 1, scale: 1.02, stagger: 0.05, duration: 0.25 }, Math.max(0.2, dur - 0.55));
+
+  } else if (styleId === 'paper_cut') {
+    bgLightMode = true;
+    safe.innerHTML = `
+      <div style="position:relative;padding:52px;border-radius:26px;background:#FAF6EE;box-shadow:0 32px 65px rgba(24,24,27,0.18);" id="pc1">
+        <div style="position:absolute;right:-24px;top:-24px;width:160px;height:160px;border-radius:36px;background:#D97757;box-shadow:0 18px 36px rgba(217,119,87,0.35);" id="pc2"></div>
+        <div style="position:absolute;left:-20px;bottom:-22px;width:120px;height:120px;border-radius:999px;background:#10B981;box-shadow:0 18px 36px rgba(16,185,129,0.3);" id="pc3"></div>
+        <div class="badge" style="position:relative;z-index:2;background:#fff;">${esc(eyebrow)}</div>
+        <div class="h1" style="position:relative;z-index:2;color:#18181B;text-shadow:none;">${esc(title)}</div>
+        <div class="sub" style="position:relative;z-index:2;color:#52525B;">${esc(highlight)}</div>
+      </div>`;
+    tl.from('#pc1', { y: 50, opacity: 0, duration: 0.5, ease: 'power3.out' }, 0);
+    tl.from('#pc2', { scale: 0, rotation: -35, duration: 0.55, ease: 'back.out(1.6)' }, 0.2);
+    tl.from('#pc3', { scale: 0, duration: 0.5, ease: 'back.out(1.6)' }, 0.35);
+
+  } else if (styleId === 'flat_design') {
+    safe.innerHTML = `
+      <div class="badge"><span class="badge-dot"></span>${esc(eyebrow)}</div>
+      <div style="background:#151821;border:1.5px solid #2D3240;border-radius:20px;overflow:hidden;box-shadow:0 28px 65px rgba(0,0,0,0.55);" id="win">
+        <div style="height:44px;background:#101218;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid #2A2E3B;">
+          <span style="width:13px;height:13px;border-radius:50%;background:#FF5F56"></span>
+          <span style="width:13px;height:13px;border-radius:50%;background:#FFBD2E"></span>
+          <span style="width:13px;height:13px;border-radius:50%;background:#27C93F"></span>
+          <span style="margin-left:14px;font-family:Consolas,monospace;font-size:15px;color:#94A3B8;">ab-motion-studio.app</span>
+        </div>
+        <div style="padding:36px;">
+          <div class="h1" style="font-size:${h>w?'46px':'54px'};">${esc(title)}</div>
+          <div style="margin-top:26px;display:grid;grid-template-columns:repeat(${h>w?1:3},1fr);gap:16px;">
+            <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #D97757;"><div style="font-weight:800;font-size:24px;">01. Script</div><div style="color:#A1A1AA;margin-top:6px;">Analyse contextuelle</div></div>
+            <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #38BDF8;"><div style="font-weight:800;font-size:24px;">02. Moteurs</div><div style="color:#A1A1AA;margin-top:6px;">25 styles modulaires</div></div>
+            <div class="fc" style="background:#202430;padding:22px;border-radius:14px;border-top:4px solid #10B981;"><div style="font-weight:800;font-size:24px;">03. Export</div><div style="color:#A1A1AA;margin-top:6px;">NVENC 1080p MP4</div></div>
+          </div>
+        </div>
+      </div>`;
+    tl.from('#win', { y: 40, opacity: 0, duration: 0.45, ease: 'power3.out' }, 0);
+    tl.from('.fc', { y: 24, opacity: 0, stagger: 0.16, duration: 0.4, ease: 'back.out(1.4)' }, 0.35);
+
+  } else if (styleId === 'animated_maps') {
+    safe.innerHTML = `
+      <div class="badge"><span class="badge-dot"></span>${esc(eyebrow)}</div>
+      <div class="h1" style="margin-bottom:24px;">${esc(title)}</div>
+      <svg viewBox="0 0 1000 500" style="width:100%;max-width:1050px;background:rgba(15,19,27,0.85);border:1.5px solid #263042;border-radius:22px;">
+        <path d="M80,340 Q220,160 390,260 T670,180 T920,270" fill="none" stroke="rgba(56,189,248,0.14)" stroke-width="24" stroke-linecap="round"/>
+        <path id="route" d="M120,360 C260,150 420,330 560,190 C700,60 820,250 890,140" fill="none" stroke="#D97757" stroke-width="7" stroke-linecap="round" stroke-dasharray="1200" stroke-dashoffset="1200"/>
+        <circle class="pulse" cx="120" cy="360" r="24" fill="none" stroke="#10B981" stroke-width="3" opacity="0.7"/>
+        <circle class="pin" cx="120" cy="360" r="14" fill="#10B981"/>
+        <circle class="pulse" cx="560" cy="190" r="24" fill="none" stroke="#38BDF8" stroke-width="3" opacity="0.7"/>
+        <circle class="pin" cx="560" cy="190" r="14" fill="#38BDF8"/>
+        <circle class="pulse" cx="890" cy="140" r="26" fill="none" stroke="#D97757" stroke-width="3" opacity="0.7"/>
+        <circle class="pin" cx="890" cy="140" r="16" fill="#D97757"/>
+        <text x="145" y="415" text-anchor="middle" fill="#CBD5E1" font-family="Consolas,monospace" font-size="22" font-weight="bold">FRANCE</text>
+        <text x="560" y="245" text-anchor="middle" fill="#CBD5E1" font-family="Consolas,monospace" font-size="22" font-weight="bold">EUROPE</text>
+        <text x="875" y="95" text-anchor="middle" fill="#FACC15" font-family="Consolas,monospace" font-size="22" font-weight="bold">GLOBAL</text>
+      </svg>`;
+    tl.to('#route', { strokeDashoffset: 0, duration: dur * 0.72, ease: 'power2.inOut' }, 0.15);
+    tl.from('.pin', { scale: 0, transformOrigin: 'center', stagger: 0.45, duration: 0.35, ease: 'back.out(2)' }, 0.1);
+    tl.to('.pulse', { scale: 2.2, opacity: 0, transformOrigin: 'center', stagger: 0.45, duration: 0.85, ease: 'power2.out' }, 0.15);
+
+  } else { // scientific_motion
+    let pts = [];
+    for (let x = 0; x <= 840; x += 12) {
+      const nx = (x - 420) / 85;
+      const y = 210 - (1 / (1 + Math.exp(-nx))) * 150 + 75;
+      pts.push(`${80 + x},${y.toFixed(1)}`);
+    }
+    safe.innerHTML = `
+      <div class="badge" style="border-color:#38BDF8;color:#38BDF8;"><span class="badge-dot" style="background:#38BDF8"></span>${esc(eyebrow)}</div>
+      <div class="h1" style="margin-bottom:20px;">${esc(title)}</div>
+      <svg viewBox="0 0 1000 360" style="width:100%;max-width:1050px;background:rgba(12,17,29,0.85);border:1.5px solid #1E293B;border-radius:20px;">
+        <line x1="80" y1="210" x2="920" y2="210" stroke="#475569" stroke-width="2"/>
+        <line x1="500" y1="30" x2="500" y2="330" stroke="#475569" stroke-width="2"/>
+        <polyline id="curve" points="${pts.join(' ')}" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" stroke-dasharray="1200" stroke-dashoffset="1200"/>
+        <circle id="dot" cx="500" cy="210" r="12" fill="#FDE047"/>
+        <text x="120" y="75" fill="#F4F1EA" font-family="Consolas,monospace" font-size="26">σ(x) = 1 / (1 + e⁻ˣ)</text>
+      </svg>`;
+    tl.to('#curve', { strokeDashoffset: 0, duration: dur * 0.65, ease: 'power2.inOut' }, 0.2);
+    tl.from('#dot', { scale: 0, transformOrigin: 'center', duration: 0.4, ease: 'back.out(2)' }, 0.8);
+  }
+
+  tl.to('#progress', { width: '100%', duration: dur, ease: 'none' }, 0);
+
+  // --- Optional deterministic Lottie overlay (params.lottie_json or params.lottie_data) ---
+  let lottieAnim = null;
+  if (window.lottie && (params.lottie_json || params.lottie_data)) {
+    const lc = document.createElement('div');
+    lc.id = 'lottie-overlay';
+    lc.style.cssText = 'position:absolute;right:80px;bottom:140px;width:280px;height:280px;z-index:15;pointer-events:none;';
+    document.getElementById('stage').appendChild(lc);
+    const lCfg = { container: lc, renderer: 'svg', loop: true, autoplay: false };
+    if (params.lottie_data) lCfg.animationData = params.lottie_data;
+    else lCfg.path = params.lottie_json;
+    lottieAnim = window.lottie.loadAnimation(lCfg);
+  }
+
+  // --- Disney motion-design-skill easing reference ---
+  window.AB_EASINGS = {
+    snap: 'power4.out',
+    anticipation: 'back.in(1.4)',
+    overshoot: 'back.out(1.7)',
+    smoothDecel: 'power3.out',
+    heroReveal: 'expo.out'
+  };
+
+  window.__renderAtTime = (t) => {
+    const tc = Math.max(0, Math.min(dur, t));
+    drawLivingBg(tc);
+    tl.seek(tc, false);
+    if (lottieAnim && lottieAnim.totalFrames > 0) {
+      const f = (tc * (lottieAnim.frameRate || 30)) % lottieAnim.totalFrames;
+      lottieAnim.goToAndStop(f, true);
+    }
+  };
+
+  // --- Interactive Tweakpane calibration panel (only active with ?preview=1) ---
+  if (qs.get('preview') === '1') {
+    import('../../assets/vendor/tweakpane.min.js').then(({ Pane }) => {
+      const state = { time: 0, playing: true, accent };
+      const pane = new Pane({ title: `AB 2D Lab (${styleId})` });
+      const timeCtrl = pane.addBinding(state, 'time', { min: 0, max: dur, step: 0.01 });
+      timeCtrl.on('change', (ev) => { state.playing = false; window.__renderAtTime(ev.value); });
+      pane.addBinding(state, 'playing');
+      pane.addBinding(state, 'accent').on('change', (ev) => {
+        document.documentElement.style.setProperty('--accent', ev.value);
+        window.__renderAtTime(state.time);
+      });
+      let lastTs = performance.now();
+      const tick = (now) => {
+        const dt = (now - lastTs) / 1000; lastTs = now;
+        if (state.playing) {
+          state.time = (state.time + dt) % dur;
+          window.__renderAtTime(state.time);
+          pane.refresh();
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }).catch(() => {});
+  }
+
+  document.fonts.ready.then(() => {
+    window.__renderAtTime(0);
+    window.__STUDIO_READY = true;
+  });
+</script>
+</body>
+</html>
