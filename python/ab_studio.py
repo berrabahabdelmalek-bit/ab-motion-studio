@@ -2,7 +2,7 @@
 """
 AB Motion Studio — Chef d'orchestre unifié (CLI).
 Permet :
-  1) Le rendu unitaire de n'importe lequel des 25 styles (--style <id>)
+  1) Le rendu unitaire de n'importe lequel des 37 styles (--style <id>)
   2) La production automatique d'un film multi-scènes depuis un script (--script <fichier.txt>)
      avec voix-off Edge-TTS Rémy (fallback synthétique), SFX, assemblage FFmpeg et QC automatique.
 """
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "python" / "engines"))
 
+from motion_common import ASS_FONT_NAMES, ass_filter_arg
 from audio_beat_sync import analyze_audio_rhythm, snap_cuts_to_beats
 from audio_sfx import make_ambient_bed, make_pop, make_whoosh, write_wav_stereo
 from python_motion import render_python_style
@@ -200,7 +201,7 @@ def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, widt
         "[V4+ Styles]\n"
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Default,Segoe UI,{font_size},&H00FFFFFF,&H0000E6FF,&H00060B14,&H80000000,-1,0,0,0,100,100,0,0,1,{stroke_px},4,2,{margin_lr},{margin_lr},{margin_v},1\n\n"
+        f"Style: Default,{ASS_FONT_NAMES['sans']},{font_size},&H00FFFFFF,&H0000E6FF,&H00060B14,&H80000000,-1,0,0,0,100,100,0,0,1,{stroke_px},4,2,{margin_lr},{margin_lr},{margin_v},1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -414,8 +415,7 @@ def produce_from_script(
     ass_path = work_dir / "subtitles.ass"
     if burn_subtitles and scene_word_groups:
         build_ass_subtitles(scene_word_groups, ass_path, w, h)
-        ass_escaped = ass_path.resolve().as_posix().replace(":", "\\:")
-        fc = "".join(fc_parts) + f"concat=n={len(scene_files)}:v=1:a=1[vcat][a];[vcat]ass='{ass_escaped}'[v]"
+        fc = "".join(fc_parts) + f"concat=n={len(scene_files)}:v=1:a=1[vcat][a];[vcat]{ass_filter_arg(ass_path)}[v]"
     else:
         fc = "".join(fc_parts) + f"concat=n={len(scene_files)}:v=1:a=1[v][a]"
 
@@ -454,7 +454,7 @@ def produce_from_script(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="AB Motion Studio — Moteur Unifié")
-    ap.add_argument("--style", help="ID d'un style parmi les 25 modèles")
+    ap.add_argument("--style", help="ID d'un style parmi les 37 modèles du catalogue")
     ap.add_argument("--script", help="Chemin vers un script texte ou texte brut")
     ap.add_argument("--plan", help="Chemin vers un storyboard JSON personnalisé")
     ap.add_argument("--ratio", choices=["16:9", "9:16"], default="16:9")

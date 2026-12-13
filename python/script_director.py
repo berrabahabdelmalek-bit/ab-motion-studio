@@ -2,7 +2,7 @@
 """
 Intelligence de sélection cinématographique — AB Motion Studio.
 Analyse un script de narration, segmente les idées, détecte sujet / émotion / type d'info /
-importance, choisit le meilleur style parmi les 25 modèles avec anti-répétition, et génère
+importance, choisit le meilleur style parmi les 37 modèles du catalogue avec anti-répétition, et génère
 un plan de production JSON prêt pour ab_studio.py.
 """
 from __future__ import annotations
@@ -15,21 +15,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "templates" / "styles_catalog.json"
 
+# Choix M3 (audit 2026-12-13) : les styles du catalogue ne sont PAS interdits.
+# L'ancienne liste excluait infographies_animees, split_screen, glitch_effect,
+# minimal_motion, whiteboard, low_poly, audio_reactive et 3d_cinematic alors
+# que choose_style() leur accordait des bonus : code mort, styles jamais
+# choisis depuis un script. On retire donc ces IDs de l'exclusion (les bonus
+# deviennent vivants) et on ne garde que des types hérités absents du
+# catalogue, comme garde-fou si un ancien plan les réintroduit.
 FORBIDDEN_VISUAL_TYPES = {
-    "3d_cinematic",
     "3d_nodes",
     "point_cloud_3d",
-    "infographies_animees",
     "gauges",
     "percentage_bars",
-    "split_screen",
     "stats_split",
     "split_screen_stats",
-    "glitch_effect",
-    "minimal_motion",
-    "whiteboard",
-    "low_poly",
-    "audio_reactive",
     "generic_motion",
 }
 

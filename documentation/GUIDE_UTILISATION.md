@@ -7,7 +7,7 @@
 ## 1. Architecture du dossier
 
 - `skills/` : Skill maître `ab-motion-studio` + **12 packs MIT `iart-ai/*`** (33 `SKILL.md` spécialisés).
-- `templates/styles_catalog.json` : Catalogue officiel des **25 styles** (paramètres, mots-clés, émotions, priorités).
+- `templates/styles_catalog.json` : Catalogue officiel des **37 styles** (paramètres, mots-clés, émotions, priorités).
 - `python/` :
   - `engines/python_motion.py` : 7 styles Python procéduraux ultra-rapides (`Pillow` + `NumPy` + `OpenCV`).
   - `render_html_frames.py` : Pont déterministe Playwright Chromium → FFmpeg (`h264_nvenc` sur GTX 1650).
@@ -32,7 +32,7 @@ python python\ab_studio.py `
   --out "renders\ma_video.mp4"
 ```
 
-### Rendre un style unitaire parmi les 25 modèles
+### Rendre un style unitaire parmi les 37 modèles
 ```powershell
 python python\ab_studio.py `
   --style 3d_cinematic `

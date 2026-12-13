@@ -82,7 +82,7 @@ Tests unitaires rapides (sans Chromium ni réseau) :
 python -m unittest discover -s tests -p "test_unit_ci.py" -v
 ```
 
-Suite complète de validation E2E (rend les 25 styles + démo Edge-TTS) :
+Suite complète de validation E2E (rend les 37 styles + démo Edge-TTS) :
 
 ```bash
 python tests/test_studio.py

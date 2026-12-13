@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Moteur Python Procédural — AB Motion Studio.
-Gère les 7 styles Python haute vitesse (Pillow + NumPy + OpenCV + FFmpeg NVENC) :
+Gère les styles Python haute vitesse (Pillow + NumPy + OpenCV + FFmpeg NVENC/libx264),
+dont les 7 styles procéduraux ci-dessous et les 12 hooks (hook_presets.py) :
   - infographies_animees
   - split_screen
   - speed_ramp
@@ -23,6 +24,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from audio_sfx import make_ambient_bed, write_wav_stereo
+from motion_common import load_font  # noqa: F401  (ré-exporté pour les appelants)
 from hook_presets import HOOK_STYLE_IDS, render_hook_frame
 from render_html_frames import has_nvenc
 
@@ -50,17 +52,6 @@ def ease_in_out(x: float) -> float:
     return 3 * x * x - 2 * x * x * x
 
 
-def load_font(size: int, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    if mono:
-        cands = [r"C:\Windows\Fonts\consolab.ttf" if bold else r"C:\Windows\Fonts\consola.ttf"]
-    elif bold:
-        cands = [r"C:\Windows\Fonts\segoeuib.ttf", r"C:\Windows\Fonts\arialbd.ttf"]
-    else:
-        cands = [r"C:\Windows\Fonts\segoeui.ttf", r"C:\Windows\Fonts\arial.ttf"]
-    for c in cands:
-        if Path(c).exists():
-            return ImageFont.truetype(c, size)
-    return ImageFont.load_default()
 
 
 def build_grid_bg(w: int, h: int) -> Image.Image:

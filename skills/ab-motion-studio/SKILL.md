@@ -3,7 +3,7 @@ name: ab-motion-studio
 description: >-
   Chef d'orchestre cinématographique et moteur de production Video Motion
   100 % gratuit et déterministe pour YouTube (16:9), Shorts/TikTok/Reels (9:16)
-  et rendu local. Couvre 25 styles d'animation via Python (NumPy/Pillow/OpenCV/librosa),
+  et rendu local. Couvre 37 styles d'animation via Python (NumPy/Pillow/OpenCV/librosa),
   HTML5/CSS/SVG+GSAP+Lottie+Tweakpane, WebGL Three.js+GLSL+three.quarks, Openverse Audio
   et FFmpeg NVENC.
 ---
@@ -13,7 +13,7 @@ description: >-
 Ce skill pilote la bibliothèque locale située dans :
 `.`
 
-Il complète `studio-video-ultime` en remplaçant les diapositives statiques par **25 styles de Video Motion** modulaires, paramétrables, synchronisés à l'audio et vérifiés automatiquement.
+Il complète `studio-video-ultime` en remplaçant les diapositives statiques par **37 styles de Video Motion** modulaires, paramétrables, synchronisés à l'audio et vérifiés automatiquement.
 
 ## Architecture des moteurs (100 % gratuite, déterministe, zéro abonnement)
 

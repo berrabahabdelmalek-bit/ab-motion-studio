@@ -18,5 +18,9 @@ AB Motion Studio includes or loads the following third-party open-source and ext
 5. **Inter Font** (`assets/fonts/inter-*.woff2`)
    - License: SIL Open Font License 1.1 (Rasmus Andersson).
 
+5b. **DejaVu Fonts** (`assets/fonts/DejaVu*.ttf`, police TTF embarquée pour
+   Pillow et les sous-titres ASS, utilisable sous Linux/macOS/Windows)
+   - License: Bitstream Vera / DejaVu (voir `assets/fonts/DejaVu-LICENSE.txt`).
+
 6. **GSAP** (loaded at runtime via jsDelivr CDN in HTML labs)
    - Not redistributed in this repository. Subject to the GSAP Standard "no charge" license (https://gsap.com/standard-license). Review GSAP licensing terms for commercial or SaaS redistribution.

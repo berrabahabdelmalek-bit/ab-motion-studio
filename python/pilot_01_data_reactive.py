@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audio_sfx import make_ambient_bed, write_wav_stereo
+from motion_common import load_font
 from render_html_frames import has_nvenc
 
 
@@ -24,22 +25,6 @@ def ease_out_cubic(x: float) -> float:
     return 1.0 - (1.0 - x) ** 3
 
 
-def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = (
-        [
-            r"C:\Windows\Fonts\segoeuib.ttf",
-            r"C:\Windows\Fonts\arialbd.ttf",
-        ]
-        if bold
-        else [
-            r"C:\Windows\Fonts\segoeui.ttf",
-            r"C:\Windows\Fonts\arial.ttf",
-        ]
-    )
-    for c in candidates:
-        if Path(c).exists():
-            return ImageFont.truetype(c, size)
-    return ImageFont.load_default()
 
 
 def compute_audio_bands(wav_path: Path, fps: int, duration: float, n_bars: int = 28) -> np.ndarray:
