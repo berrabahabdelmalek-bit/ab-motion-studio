@@ -71,7 +71,7 @@ python python/script_director.py \
 Tests unitaires rapides (sans Chromium ni réseau) :
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -p "test_unit_ci.py" -v
 ```
 
 Suite complète de validation E2E (rend les 25 styles + démo Edge-TTS) :
