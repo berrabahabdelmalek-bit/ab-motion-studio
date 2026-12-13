@@ -21,3 +21,6 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/berrabahabdelmalek-bit/ab-motion-studio"
 Issues = "https://github.com/berrabahabdelmalek-bit/ab-motion-studio/issues"
+
+[tool.setuptools]
+py-modules = []
