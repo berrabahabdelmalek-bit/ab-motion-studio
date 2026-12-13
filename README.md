@@ -98,4 +98,4 @@ python tests/test_studio.py
 
 ## Licence
 
-Distribué sous licence [MIT](LICENSE). Voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les dépendances tierces (dont GSAP chargé via CDN).
+Distribué sous licence [MIT](LICENSE). Voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les dépendances tierces (dont GSAP vendorisé localement).

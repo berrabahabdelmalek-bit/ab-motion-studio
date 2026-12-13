@@ -14,7 +14,15 @@ sys.path.insert(0, str(ROOT / "python" / "engines"))
 
 from audio_sfx import make_ambient_bed, make_pop, make_whoosh, write_wav_stereo  # noqa: E402
 from python_motion import render_python_style  # noqa: E402
-from motion_common import FONTS_DIR, ass_filter_arg, load_font, resolve_font_path  # noqa: E402
+from motion_common import (  # noqa: E402
+    FONTS_DIR,
+    ass_filter_arg,
+    load_font,
+    resolve_dimensions,
+    resolve_font_path,
+    validate_duration,
+    validate_fps,
+)
 from script_director import FORBIDDEN_VISUAL_TYPES, build_production_plan, choose_style  # noqa: E402
 
 
@@ -83,6 +91,44 @@ class TestABMotionUnit(unittest.TestCase):
         cat = json.loads((ROOT / "templates" / "styles_catalog.json").read_text(encoding="utf-8"))
         self.assertEqual(version, "0.2.0")
         self.assertEqual(cat["version"], version)
+
+    def test_gsap_vendored_locally(self) -> None:
+        gsap = ROOT / "assets" / "vendor" / "gsap.min.js"
+        self.assertTrue(gsap.exists() and gsap.stat().st_size > 10000)
+        for rel in ("javascript/engines/motion_2d_lab.html",
+                    "javascript/engines/social_interactive_lab.html"):
+            html = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("assets/vendor/gsap.min.js", html)
+            # le CDN ne doit subsister qu'en fallback conditionnel
+            self.assertIn("window.gsap||", html)
+
+    def test_input_validation(self) -> None:
+        self.assertEqual(resolve_dimensions("1:1"), (1080, 1080))
+        self.assertEqual(resolve_dimensions("4:5"), (1080, 1350))
+        with self.assertRaises(ValueError):
+            resolve_dimensions("3:2")
+        with self.assertRaises(ValueError):
+            validate_fps(0)
+        with self.assertRaises(ValueError):
+            validate_fps(240)
+        with self.assertRaises(ValueError):
+            validate_duration(0)
+        with self.assertRaises(ValueError):
+            build_production_plan("   ")
+
+    def test_unknown_style_suggests_close_ids(self) -> None:
+        sys.path.insert(0, str(ROOT / "python"))
+        from ab_studio import get_style_meta
+
+        with self.assertRaises(ValueError) as ctx:
+            get_style_meta("infographie_animee")
+        self.assertIn("infographies_animees", str(ctx.exception))
+
+    def test_nvenc_probe_is_cached_and_boolean(self) -> None:
+        from render_html_frames import has_nvenc
+
+        self.assertIsInstance(has_nvenc(), bool)
+        self.assertEqual(has_nvenc.cache_info().hits >= 0, True)
 
     def test_python_motion_render_smoke(self) -> None:
         self.assertTrue(callable(render_python_style))

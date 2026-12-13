@@ -18,7 +18,7 @@ Il complète `studio-video-ultime` en remplaçant les diapositives statiques par
 ## Architecture des moteurs (100 % gratuite, déterministe, zéro abonnement)
 
 1. **Moteur Python Procédural & Audio (`python/engines/python_motion.py`, `python/audio_openverse.py`, `python/audio_beat_sync.py`)**
-   - Pillow + NumPy + OpenCV + `librosa` (détection BPM, beats, onsets et enveloppe RMS frame-par-frame) + **Openverse API** (SFX/musiques CC0/PDM/CC-BY sans clé API) + FFmpeg `h264_nvenc` (GTX 1650).
+   - Pillow + NumPy + OpenCV + `librosa` (détection BPM, beats, onsets et enveloppe RMS frame-par-frame) + **Openverse API** (SFX/musiques CC0/PDM/CC-BY sans clé API) + FFmpeg `h264_nvenc` si GPU NVIDIA utilisable, sinon `libx264`.
    - Styles : `infographies_animees`, `split_screen`, `speed_ramp`, `parallax_25d`, `dynamic_captions`, `film_look`, `audio_reactive`.
 2. **Moteur 2D Vectoriel & Typographie (`javascript/engines/motion_2d_lab.html`)**
    - HTML5 / SVG / Canvas 2D + `GSAP` local + `Lottie` (`lottie.min.js`, piloté de façon déterministe via `params.lottie_json` / `params.lottie_data`) + `Tweakpane` (`?preview=1` pour calibration temps réel) + courbes Disney (`window.AB_EASINGS`) + runtime `clip` (`assets/vendor/clip/`), capturé image par image via Playwright Chromium (`render_html_frames.py`, jamais `record_video_dir`).

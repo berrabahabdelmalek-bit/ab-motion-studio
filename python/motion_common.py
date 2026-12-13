@@ -121,3 +121,76 @@ def _escape_filter_path(path: Path) -> str:
 def ass_filter_arg(ass_path: Path) -> str:
     """Filtre FFmpeg ASS pointant sur la police embarquée via fontsdir."""
     return f"ass='{_escape_filter_path(ass_path)}':fontsdir='{_escape_filter_path(FONTS_DIR)}'"
+
+
+# --- Validation d'entrée partagée (M7) -------------------------------------
+RATIOS = {
+    "9:16": (1080, 1920),
+    "16:9": (1920, 1080),
+    "1:1": (1080, 1080),
+    "4:5": (1080, 1350),
+}
+FPS_MIN, FPS_MAX = 1, 60
+DURATION_MIN, DURATION_MAX = 0.2, 180.0
+
+
+def resolve_dimensions(ratio: str) -> tuple[int, int]:
+    try:
+        return RATIOS[ratio]
+    except KeyError:
+        raise ValueError(
+            f"Ratio inconnu : {ratio!r}. Ratios acceptés : {', '.join(sorted(RATIOS))}"
+        ) from None
+
+
+def validate_fps(fps: int) -> int:
+    if not isinstance(fps, int) or isinstance(fps, bool) or not (FPS_MIN <= fps <= FPS_MAX):
+        raise ValueError(f"fps invalide : {fps!r} (entier entre {FPS_MIN} et {FPS_MAX} attendu)")
+    return fps
+
+
+def validate_duration(duration: float) -> float:
+    value = float(duration)
+    if not (DURATION_MIN <= value <= DURATION_MAX):
+        raise ValueError(
+            f"duration invalide : {duration!r} (entre {DURATION_MIN} et {DURATION_MAX} s attendu)"
+        )
+    return value
+
+
+# --- Catalogue (cache) -------------------------------------------------------
+import copy as _copy
+import functools as _functools
+import json as _json
+
+CATALOG_PATH = ROOT / "templates" / "styles_catalog.json"
+
+
+@_functools.lru_cache(maxsize=1)
+def _catalog_cached() -> dict:
+    return _json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+
+
+def load_catalog() -> dict:
+    """Catalogue des styles, lu une seule fois (copie défensive renvoyée)."""
+    return _copy.deepcopy(_catalog_cached())
+
+
+# --- Sous-titres (config unique, ex-dupliquée ab_studio/python_motion) ------
+CAPCUT_SUBTITLE_CONFIG = {
+    "max_words_per_chunk": 3,
+    "y_position_ratio": 0.64,
+    "font_size_vertical": 86,
+    "font_size_horizontal": 54,
+    "font_scale_multiplier": 1.45,
+    "pop_duration_sec": 0.08,
+    "pop_duration_ms": 75,
+    "pop_scale_peak": 1.06,
+    "base_color": "#FFFFFF",
+    "highlight_color": "#FFE600",
+    "stroke_color": "#000000",
+    "stroke_px": 8,
+    "base_color_ass": "&H00FFFFFF",
+    "highlight_color_ass": "&H0000E6FF&",
+    "flash_max_duration_sec": 0.08,
+}

@@ -100,4 +100,4 @@ python tests/test_studio.py
 
 ## License
 
-Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party libraries (including GSAP loaded via CDN).
+Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party libraries (including locally vendored GSAP).

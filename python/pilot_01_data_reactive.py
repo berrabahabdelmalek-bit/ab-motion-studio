@@ -12,12 +12,12 @@ import sys
 import wave
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audio_sfx import make_ambient_bed, write_wav_stereo
 from motion_common import load_font
-from render_html_frames import has_nvenc
+from render_html_frames import vcodec_args
 
 
 def ease_out_cubic(x: float) -> float:
@@ -109,11 +109,6 @@ def render_pilot_01(out_mp4: Path, width: int, height: int, fps: int = 30, durat
         ("Coût Mensuel API", 0, (56, 189, 248)),          # Cyan #38BDF8 (0 EUR)
     ]
 
-    vcodec_args = (
-        ["-c:v", "h264_nvenc", "-preset", "p5", "-cq", "18"]
-        if has_nvenc()
-        else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
-    )
     cmd = [
         "ffmpeg", "-y",
         "-f", "rawvideo",
@@ -124,7 +119,7 @@ def render_pilot_01(out_mp4: Path, width: int, height: int, fps: int = 30, durat
         "-i", "pipe:0",
         "-i", str(wav_path),
         "-c:a", "aac", "-b:a", "192k", "-shortest",
-        *vcodec_args,
+        *vcodec_args(),
         "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         str(out_mp4),
@@ -132,90 +127,101 @@ def render_pilot_01(out_mp4: Path, width: int, height: int, fps: int = 30, durat
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     assert ff.stdin is not None
 
-    for fi in range(total_frames):
-        t = fi / float(fps)
-        frame = base_bg.copy()
-        draw = ImageDraw.Draw(frame)
+    try:
+        for fi in range(total_frames):
+            t = fi / float(fps)
+            frame = base_bg.copy()
+            draw = ImageDraw.Draw(frame)
 
-        # Header badge + title
-        badge_alpha = ease_out_cubic(t / 0.45)
-        draw.rounded_rectangle(
-            [(mx, top_y), (mx + 390, top_y + 42)],
-            radius=8,
-            fill=(30, 33, 40),
-            outline=(217, 119, 87),
-            width=2,
-        )
-        draw.text((mx + 16, top_y + 8), "AB MOTION // DATA & AUDIO", font=f_eyebrow, fill=(217, 119, 87))
-
-        title_y = top_y + 62 + int((1.0 - badge_alpha) * 20)
-        draw.text((mx, title_y), "RENDU LOCAL 0 EUR", font=f_title, fill=(244, 241, 234))
-        draw.text((mx, title_y + 72), "Benchmark moteur Python + GPU GTX 1650", font=f_sub, fill=(161, 161, 170))
-
-        # Animated KPI Hero Box
-        kpi_y = title_y + 145
-        kpi_p = ease_out_cubic((t - 0.3) / 1.5)
-        fps_val = int(round(60 * kpi_p))
-        draw.rounded_rectangle(
-            [(mx, kpi_y), (mx + content_w, kpi_y + 160)],
-            radius=18,
-            fill=(24, 26, 32),
-            outline=(48, 52, 64),
-            width=2,
-        )
-        draw.text((mx + 28, kpi_y + 16), f"{fps_val} FPS", font=f_kpi, fill=(16, 185, 129))
-        draw.text(
-            (mx + 28, kpi_y + 114),
-            "Encodage matériel h264_nvenc déterministe",
-            font=f_sub,
-            fill=(212, 212, 216),
-        )
-
-        # Animated Comparison Bars
-        bars_y = kpi_y + 190
-        row_h = 135 if is_vertical else 110
-        for idx, (label, target, col) in enumerate(metrics):
-            p = ease_out_cubic((t - (0.6 + idx * 0.45)) / 1.1)
-            ry = bars_y + idx * row_h
-            draw.text((mx, ry), label, font=f_label, fill=(244, 241, 234))
-
-            val_str = f"{int(round(target * p))}%" if idx < 2 else "0 EUR"
-            draw.text((mx + content_w - 135, ry), val_str, font=f_val, fill=col)
-
-            track_y = ry + 48
-            track_h = 26
-            draw.rounded_rectangle([(mx, track_y), (mx + content_w, track_y + track_h)], radius=13, fill=(32, 35, 43))
-            fill_w = max(26, int(content_w * ((target if idx < 2 else 100) / 100.0) * p))
-            draw.rounded_rectangle([(mx, track_y), (mx + fill_w, track_y + track_h)], radius=13, fill=col)
-
-        # Audio-Reactive Spectrum Visualizer (bottom zone inside safe-area)
-        spec_y_base = (height - 340) if is_vertical else (height - 115)
-        spec_max_h = 140 if is_vertical else 110
-        bar_gap = 8
-        bar_w = max(8, (content_w - bar_gap * (n_bars - 1)) // n_bars)
-        frame_bands = bands[fi]
-        for b_idx, amp in enumerate(frame_bands):
-            bx = mx + b_idx * (bar_w + bar_gap)
-            bh = max(8, int(amp * spec_max_h))
-            c_mix = (
-                int(217 * (1 - amp) + 16 * amp),
-                int(119 * (1 - amp) + 185 * amp),
-                int(87 * (1 - amp) + 129 * amp),
-            )
+            # Header badge + title
+            badge_alpha = ease_out_cubic(t / 0.45)
             draw.rounded_rectangle(
-                [(bx, spec_y_base - bh), (bx + bar_w, spec_y_base)],
-                radius=4,
-                fill=c_mix,
+                [(mx, top_y), (mx + 390, top_y + 42)],
+                radius=8,
+                fill=(30, 33, 40),
+                outline=(217, 119, 87),
+                width=2,
+            )
+            draw.text((mx + 16, top_y + 8), "AB MOTION // DATA & AUDIO", font=f_eyebrow, fill=(217, 119, 87))
+
+            title_y = top_y + 62 + int((1.0 - badge_alpha) * 20)
+            draw.text((mx, title_y), "RENDU LOCAL 0 EUR", font=f_title, fill=(244, 241, 234))
+            draw.text((mx, title_y + 72), "Benchmark moteur Python procédural", font=f_sub, fill=(161, 161, 170))
+
+            # Animated KPI Hero Box
+            kpi_y = title_y + 145
+            kpi_p = ease_out_cubic((t - 0.3) / 1.5)
+            fps_val = int(round(60 * kpi_p))
+            draw.rounded_rectangle(
+                [(mx, kpi_y), (mx + content_w, kpi_y + 160)],
+                radius=18,
+                fill=(24, 26, 32),
+                outline=(48, 52, 64),
+                width=2,
+            )
+            draw.text((mx + 28, kpi_y + 16), f"{fps_val} FPS", font=f_kpi, fill=(16, 185, 129))
+            draw.text(
+                (mx + 28, kpi_y + 114),
+                "Encodage matériel h264_nvenc déterministe",
+                font=f_sub,
+                fill=(212, 212, 216),
             )
 
-        # Subtle top progress bar
-        prog_w = int(width * (t / duration))
-        draw.rectangle([(0, 0), (prog_w, 6)], fill=(217, 119, 87))
+            # Animated Comparison Bars
+            bars_y = kpi_y + 190
+            row_h = 135 if is_vertical else 110
+            for idx, (label, target, col) in enumerate(metrics):
+                p = ease_out_cubic((t - (0.6 + idx * 0.45)) / 1.1)
+                ry = bars_y + idx * row_h
+                draw.text((mx, ry), label, font=f_label, fill=(244, 241, 234))
 
-        ff.stdin.write(np.asarray(frame, dtype=np.uint8).tobytes())
+                val_str = f"{int(round(target * p))}%" if idx < 2 else "0 EUR"
+                draw.text((mx + content_w - 135, ry), val_str, font=f_val, fill=col)
 
+                track_y = ry + 48
+                track_h = 26
+                draw.rounded_rectangle([(mx, track_y), (mx + content_w, track_y + track_h)], radius=13, fill=(32, 35, 43))
+                fill_w = max(26, int(content_w * ((target if idx < 2 else 100) / 100.0) * p))
+                draw.rounded_rectangle([(mx, track_y), (mx + fill_w, track_y + track_h)], radius=13, fill=col)
+
+            # Audio-Reactive Spectrum Visualizer (bottom zone inside safe-area)
+            spec_y_base = (height - 340) if is_vertical else (height - 115)
+            spec_max_h = 140 if is_vertical else 110
+            bar_gap = 8
+            bar_w = max(8, (content_w - bar_gap * (n_bars - 1)) // n_bars)
+            frame_bands = bands[fi]
+            for b_idx, amp in enumerate(frame_bands):
+                bx = mx + b_idx * (bar_w + bar_gap)
+                bh = max(8, int(amp * spec_max_h))
+                c_mix = (
+                    int(217 * (1 - amp) + 16 * amp),
+                    int(119 * (1 - amp) + 185 * amp),
+                    int(87 * (1 - amp) + 129 * amp),
+                )
+                draw.rounded_rectangle(
+                    [(bx, spec_y_base - bh), (bx + bar_w, spec_y_base)],
+                    radius=4,
+                    fill=c_mix,
+                )
+
+            # Subtle top progress bar
+            prog_w = int(width * (t / duration))
+            draw.rectangle([(0, 0), (prog_w, 6)], fill=(217, 119, 87))
+
+            ff.stdin.write(np.asarray(frame, dtype=np.uint8).tobytes())
+
+    except BaseException:
+        try:
+            if ff.stdin and not ff.stdin.closed:
+                ff.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+        ff.kill()
+        ff.wait(timeout=10)
+        raise
     ff.stdin.close()
-    _, err = ff.communicate()
+    err = ff.stderr.read() if ff.stderr else b""
+    ff.wait()
     if ff.returncode != 0:
         raise RuntimeError(f"FFmpeg error: {err.decode('utf-8', errors='replace')[-600:]}")
     return out_mp4

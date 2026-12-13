@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contrôle qualité automatisé post-rendu : FFprobe + FFmpeg stream check + détection frames figées/noires + previews."""
+"""Contrôle qualité post-rendu : FFprobe, durée attendue, niveau audio, frames figées/noires, previews."""
 from __future__ import annotations
 
 import json
@@ -47,9 +47,36 @@ def probe_video(video_path: Path) -> dict:
     }
 
 
+def audio_levels(video_path: Path) -> dict:
+    """Niveau audio via ffmpeg volumedetect (mean/max en dB, clipping)."""
+    res = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(video_path),
+         "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    stderr = res.stderr or ""
+    mean = re.search(r"mean_volume:\s*(-?[\d.]+) dB", stderr)
+    peak = re.search(r"max_volume:\s*(-?[\d.]+) dB", stderr)
+    if not mean or not peak:
+        return {"audio_mean_db": None, "audio_max_db": None, "audio_clipping": False}
+    max_db = float(peak.group(1))
+    return {
+        "audio_mean_db": float(mean.group(1)),
+        "audio_max_db": max_db,
+        "audio_clipping": max_db > -0.1,
+    }
+
+
 def extract_and_check_frames(video_path: Path, preview_dir: Path, stem: str) -> dict:
     preview_dir.mkdir(parents=True, exist_ok=True)
     cap = cv2.VideoCapture(str(video_path))
+    try:
+        return _extract_frames(cap, video_path, preview_dir, stem)
+    finally:
+        cap.release()
+
+
+def _extract_frames(cap, video_path: Path, preview_dir: Path, stem: str) -> dict:
     if not cap.isOpened():
         raise RuntimeError(f"Impossible d'ouvrir {video_path}")
 
@@ -75,8 +102,6 @@ def extract_and_check_frames(video_path: Path, preview_dir: Path, stem: str) -> 
         cv2.imwrite(str(out_img), img, [cv2.IMWRITE_JPEG_QUALITY, 90])
         saved_previews.append(str(out_img))
 
-    cap.release()
-
     diffs = [float(np.mean(np.abs(a.astype(np.float32) - b.astype(np.float32)))) for a, b in zip(frames, frames[1:])]
     if diffs and max(diffs) < 0.5:
         raise RuntimeError(f"Vidéo figée détectée dans {video_path} (diff max={max(diffs):.3f})")
@@ -88,7 +113,15 @@ def extract_and_check_frames(video_path: Path, preview_dir: Path, stem: str) -> 
     }
 
 
-def verify_render(video_path: Path, preview_dir: Path, expected_w: int, expected_h: int, expected_fps: int) -> dict:
+def verify_render(
+    video_path: Path,
+    preview_dir: Path,
+    expected_w: int,
+    expected_h: int,
+    expected_fps: int,
+    expected_duration_s: float | None = None,
+    duration_tolerance_s: float = 0.75,
+) -> dict:
     meta = probe_video(video_path)
     if meta["width"] != expected_w or meta["height"] != expected_h:
         raise AssertionError(f"Résolution attendue {expected_w}x{expected_h}, obtenue {meta['width']}x{meta['height']}")
@@ -96,5 +129,15 @@ def verify_render(video_path: Path, preview_dir: Path, expected_w: int, expected
         raise AssertionError(f"FPS attendu {expected_fps}, obtenu {meta['fps']}")
     if not meta["has_audio"]:
         raise AssertionError("Piste audio manquante")
+    warnings: list[str] = []
+    if expected_duration_s is not None and abs(meta["duration_s"] - expected_duration_s) > duration_tolerance_s:
+        raise AssertionError(
+            f"Durée attendue {expected_duration_s:.2f}s (±{duration_tolerance_s}s), obtenue {meta['duration_s']}s"
+        )
+    levels = audio_levels(video_path)
+    if levels["audio_clipping"]:
+        warnings.append(f"audio_clipping: max_volume={levels['audio_max_db']} dB")
+    if levels["audio_mean_db"] is not None and levels["audio_mean_db"] < -55:
+        warnings.append(f"audio_tres_faible: mean_volume={levels['audio_mean_db']} dB")
     frame_check = extract_and_check_frames(video_path, preview_dir, video_path.stem)
-    return {**meta, **frame_check}
+    return {**meta, **levels, **frame_check, "warnings": warnings}

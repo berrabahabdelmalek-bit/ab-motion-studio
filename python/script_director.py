@@ -10,10 +10,13 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "templates" / "styles_catalog.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from motion_common import load_catalog  # noqa: E402
 
 # Choix M3 (audit 2026-12-13) : les styles du catalogue ne sont PAS interdits.
 # L'ancienne liste excluait infographies_animees, split_screen, glitch_effect,
@@ -161,9 +164,12 @@ def choose_style(beat: dict, catalog: list[dict], recent_styles: list[str], rece
 
 
 def build_production_plan(script_text: str) -> dict:
-    catalog_data = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    catalog = catalog_data["styles"]
+    if not (script_text or "").strip():
+        raise ValueError("Script vide : aucune narration à découper en scènes.")
+    catalog = load_catalog()["styles"]
     beats = split_script_into_beats(script_text)
+    if not beats:
+        raise ValueError("Script sans phrase exploitable : aucune scène générée.")
 
     scenes = []
     recent_styles: list[str] = []

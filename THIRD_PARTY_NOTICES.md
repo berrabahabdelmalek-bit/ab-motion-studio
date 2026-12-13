@@ -22,5 +22,6 @@ AB Motion Studio includes or loads the following third-party open-source and ext
    Pillow et les sous-titres ASS, utilisable sous Linux/macOS/Windows)
    - License: Bitstream Vera / DejaVu (voir `assets/fonts/DejaVu-LICENSE.txt`).
 
-6. **GSAP** (loaded at runtime via jsDelivr CDN in HTML labs)
-   - Not redistributed in this repository. Subject to the GSAP Standard "no charge" license (https://gsap.com/standard-license). Review GSAP licensing terms for commercial or SaaS redistribution.
+6. **GSAP 3.14.2** (`assets/vendor/gsap.min.js`, vendorisé localement ;
+   repli CDN jsDelivr uniquement si le fichier local est absent)
+   - Subject to the GSAP Standard "no charge" license (https://gsap.com/standard-license). Review GSAP licensing terms for commercial or SaaS redistribution.

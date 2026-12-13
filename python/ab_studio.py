@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import difflib
 import json
 import subprocess
 import sys
@@ -21,12 +22,23 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "python" / "engines"))
 
-from motion_common import ASS_FONT_NAMES, ass_filter_arg
-from audio_beat_sync import analyze_audio_rhythm, snap_cuts_to_beats
+from motion_common import (
+    ASS_FONT_NAMES,
+    CAPCUT_SUBTITLE_CONFIG,
+    ass_filter_arg,
+    get_logger,
+    load_catalog,
+    resolve_dimensions,
+    validate_duration,
+    validate_fps,
+)
+
+logger = get_logger(__name__)
+from audio_beat_sync import analyze_audio_rhythm
 from audio_sfx import make_ambient_bed, make_pop, make_whoosh, write_wav_stereo
 from python_motion import render_python_style
 from qc_verify import verify_render
-from render_html_frames import has_nvenc, render_html_to_mp4
+from render_html_frames import has_nvenc, render_html_to_mp4, vcodec_args  # noqa: F401
 from script_director import build_production_plan
 
 CATALOG_PATH = ROOT / "templates" / "styles_catalog.json"
@@ -36,15 +48,13 @@ HTML_SOCIAL_V3_PATH = ROOT / "javascript" / "engines" / "social_interactive_lab.
 
 
 def get_style_meta(style_id: str) -> dict:
-    cat = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    for st in cat["styles"]:
+    styles = load_catalog()["styles"]
+    for st in styles:
         if st["id"] == style_id:
             return st
-    raise ValueError(f"Style inconnu : {style_id}")
-
-
-def resolve_dimensions(ratio: str) -> tuple[int, int]:
-    return (1080, 1920) if ratio == "9:16" else (1920, 1080)
+    close = difflib.get_close_matches(style_id, [s["id"] for s in styles], n=3, cutoff=0.4)
+    hint = f" Styles proches : {', '.join(close)}." if close else " Voir --list-styles."
+    raise ValueError(f"Style inconnu : {style_id}.{hint}")
 
 
 def render_single_style(
@@ -59,6 +69,10 @@ def render_single_style(
     engine_override: str | None = None,
     beat_sync: bool = True,
 ) -> dict:
+    validate_fps(fps)
+    if duration is not None:
+        duration = validate_duration(duration)
+    warnings: list[str] = []
     if engine_override == "social_v3":
         meta = {"engine": "social_v3", "default_duration": 3.5, "params": {}}
     else:
@@ -81,8 +95,9 @@ def render_single_style(
             rhythm = analyze_audio_rhythm(audio_wav, fps=fps)
             merged_params["beat_times"] = rhythm.get("beats_s", [])
             merged_params["bpm"] = rhythm.get("bpm", 0.0)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - signalé, pas avalé
+            logger.warning("Beat-sync indisponible pour %s : %s", style_id, exc)
+            warnings.append(f"beat_sync_indisponible: {exc}")
 
     engine = engine_override or meta["engine"]
     if engine == "python":
@@ -109,8 +124,12 @@ def render_single_style(
         tmp_wav.unlink(missing_ok=True)
 
     if run_qc:
-        return verify_render(out_mp4, ROOT / "previews", w, h, fps)
-    return {"file": out_mp4.name, "width": w, "height": h, "fps": fps}
+        # Previews à côté de la sortie, jamais dans le dépôt installé (M8).
+        qc = verify_render(out_mp4, out_mp4.parent / "previews", w, h, fps,
+                           expected_duration_s=dur)
+        qc["warnings"] = warnings + qc.get("warnings", [])
+        return qc
+    return {"file": out_mp4.name, "width": w, "height": h, "fps": fps, "warnings": warnings}
 
 
 async def _tts_edge(text: str, out_mp3: Path, voice: str = "fr-FR-RemyMultilingualNeural", rate: str = "+8%") -> list[dict]:
@@ -132,7 +151,7 @@ async def _tts_edge(text: str, out_mp3: Path, voice: str = "fr-FR-RemyMultilingu
     return word_events
 
 
-def synthesize_voice_wav(text: str, out_wav: Path) -> tuple[bool, float, list[dict]]:
+def synthesize_voice_wav(text: str, out_wav: Path) -> tuple[bool, float, list[dict], str | None]:
     """Tente Edge-TTS Rémy -> WAV 48 kHz stéréo + WordBoundary timings exacts."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     mp3_tmp = out_wav.with_suffix(".mp3")
@@ -153,10 +172,11 @@ def synthesize_voice_wav(text: str, out_wav: Path) -> tuple[bool, float, list[di
             speech_end = max(dur, word_events[-1]["end"] + 0.18)
         else:
             speech_end = dur + 0.18
-        return True, round(max(1.8, speech_end), 2), word_events
-    except Exception:
+        return True, round(max(1.8, speech_end), 2), word_events, None
+    except Exception as exc:  # noqa: BLE001 - fallback signalé à l'appelant
+        logger.warning("Edge-TTS indisponible, fallback synthétique : %s", exc)
         mp3_tmp.unlink(missing_ok=True)
-        return False, 0.0, []
+        return False, 0.0, [], str(exc)
 
 
 def _fmt_ass_time(sec: float) -> str:
@@ -169,20 +189,6 @@ def _fmt_ass_time(sec: float) -> str:
         s += 1
         cs = 0
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
-
-
-CAPCUT_SUBTITLE_CONFIG = {
-    "max_words_per_chunk": 3,
-    "y_position_ratio": 0.64,
-    "font_size_vertical": 86,
-    "font_size_horizontal": 54,
-    "pop_duration_ms": 75,
-    "pop_scale_peak": 108,
-    "base_color_ass": "&H00FFFFFF",
-    "highlight_color_ass": "&H0000E6FF&",
-    "stroke_px": 8,
-    "flash_max_duration_sec": 0.08,
-}
 
 
 def build_ass_subtitles(scene_word_groups: list[list[dict]], out_ass: Path, width: int, height: int) -> None:
@@ -267,10 +273,16 @@ def produce_from_script(
     beat_sync: bool = True,
 ) -> dict:
     w, h = resolve_dimensions(ratio)
+    validate_fps(fps)
+    warnings: list[str] = []
+    if plan_override is None and not (script_text or "").strip():
+        raise ValueError("Script vide : fournissez un texte de narration non vide (--script).")
     work_dir = out_mp4.parent / f"_work_{out_mp4.stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
 
     plan = plan_override if plan_override is not None else build_production_plan(script_text)
+    if not plan.get("scenes"):
+        raise ValueError("Plan sans scène : le script ne contient aucune phrase exploitable.")
 
     # Passe 1 : Synthèse voix-off par scène pour connaître les durées minimales exactes
     scene_voice_data: list[tuple[Path, float, list[dict]]] = []
@@ -281,13 +293,14 @@ def produce_from_script(
         word_events: list[dict] = []
 
         if use_tts:
-            ok, tts_dur, word_events = synthesize_voice_wav(sc["narration"], sc_wav)
+            ok, tts_dur, word_events, tts_error = synthesize_voice_wav(sc["narration"], sc_wav)
             if ok and tts_dur > 0:
                 dur = tts_dur
                 sc["tts_engine"] = "edge-tts (fr-FR-RemyMultilingualNeural)"
             else:
                 write_wav_stereo(sc_wav, make_ambient_bed(duration=dur, pulse_times=[0.0]))
                 sc["tts_engine"] = "synthetic_fallback"
+                warnings.append(f"tts_fallback_scene_{idx}: {tts_error}")
         else:
             write_wav_stereo(sc_wav, make_ambient_bed(duration=dur, pulse_times=[0.0]))
             sc["tts_engine"] = "synthetic_bed"
@@ -315,7 +328,9 @@ def produce_from_script(
     if beat_sync:
         try:
             rhythm = analyze_audio_rhythm(full_bed_wav, fps=fps)
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 - signalé dans le résultat
+            logger.warning("Beat-sync global indisponible : %s", exc)
+            warnings.append(f"beat_sync_indisponible: {exc}")
             rhythm = {"bpm": 0.0, "beats_s": [], "onsets_s": []}
 
     beats_s: list[float] = rhythm.get("beats_s", [])
@@ -400,11 +415,6 @@ def produce_from_script(
         actual_total_dur += dur
 
     # Concatenate all scenes with filter_complex for exact A/V sync across mixed engines
-    vcodec_args = (
-        ["-c:v", "h264_nvenc", "-preset", "p5", "-cq", "18"]
-        if has_nvenc()
-        else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
-    )
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     inputs: list[str] = []
     fc_parts: list[str] = []
@@ -425,7 +435,7 @@ def produce_from_script(
             *inputs,
             "-filter_complex", fc,
             "-map", "[v]", "-map", "[a]",
-            *vcodec_args, "-pix_fmt", "yuv420p",
+            *vcodec_args(), "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k",
             "-movflags", "+faststart",
             str(out_mp4),
@@ -444,11 +454,14 @@ def produce_from_script(
     plan_out = out_mp4.with_suffix(".plan.json")
     plan_out.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    qc = verify_render(out_mp4, ROOT / "previews", w, h, fps)
+    qc = verify_render(out_mp4, out_mp4.parent / "previews", w, h, fps,
+                       expected_duration_s=actual_total_dur)
     qc["plan_file"] = str(plan_out)
     qc["total_scenes"] = len(scene_files)
     qc["subtitles_burned"] = bool(burn_subtitles and scene_word_groups)
     qc["beat_sync"] = plan["beat_sync"]
+    qc["warnings"] = warnings + qc.get("warnings", [])
+    plan["warnings"] = qc["warnings"]
     return qc
 
 
@@ -457,7 +470,7 @@ def main() -> None:
     ap.add_argument("--style", help="ID d'un style parmi les 37 modèles du catalogue")
     ap.add_argument("--script", help="Chemin vers un script texte ou texte brut")
     ap.add_argument("--plan", help="Chemin vers un storyboard JSON personnalisé")
-    ap.add_argument("--ratio", choices=["16:9", "9:16"], default="16:9")
+    ap.add_argument("--ratio", choices=["16:9", "9:16", "1:1", "4:5"], default="16:9")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--duration", type=float, default=None)
     ap.add_argument("--title", default=None)
