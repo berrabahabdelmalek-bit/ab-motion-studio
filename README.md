@@ -14,6 +14,29 @@ Moteur de **motion design programmatique local, modulaire et déterministe** pou
 
 ---
 
+## Démo complète (`v0.4.0` — 3 moteurs, 15 scènes, 1 min 31 s)
+
+Démonstration réelle combinant **Python procédural**, **HTML5/SVG + GSAP (`html_2d`)**, **WebGL Three.js + GLSL (`webgl_3d`)**, **médias réels par URL**, **voix naturelle Rémy (`remy-dynamique`)**, **sous-titres karaoké + SRT/VTT**, **SFX locaux** et **beat-sync `librosa`** sur musique libre Openverse :
+
+![Planche contact Démo complète AB Motion Studio v0.4.0](docs/showcase_v040_contact_sheet.jpg)
+
+- **Vidéo 1080p Master (MP4)** : [Télécharger `AB_MOTION_STUDIO_V040_SHOWCASE_1080p.mp4`](https://github.com/berrabahabdelmalek-bit/ab-motion-studio/releases/download/v0.4.0/AB_MOTION_STUDIO_V040_SHOWCASE_1080p.mp4)
+- **Vidéo 720p Web légère (MP4)** : [Télécharger `AB_MOTION_STUDIO_V040_SHOWCASE_720p_web.mp4`](https://github.com/berrabahabdelmalek-bit/ab-motion-studio/releases/download/v0.4.0/AB_MOTION_STUDIO_V040_SHOWCASE_720p_web.mp4)
+- **Sous-titres (SRT)** : [`AB_MOTION_STUDIO_V040_SHOWCASE_1080p.srt`](https://github.com/berrabahabdelmalek-bit/ab-motion-studio/releases/download/v0.4.0/AB_MOTION_STUDIO_V040_SHOWCASE_1080p.srt)
+- **Storyboard reproductible** : [`examples/plan-showcase-complet.json`](examples/plan-showcase-complet.json)
+
+```bash
+ab-motion \
+  --plan examples/plan-showcase-complet.json \
+  --ratio 16:9 --fps 30 --skin condense-ia --voice-preset remy-dynamique \
+  --outro-text "AB Motion Studio v0.4.0 - Open Source MIT" \
+  --out renders/AB_MOTION_STUDIO_V040_SHOWCASE_1080p.mp4
+```
+
+*Crédits médias de la démo : musique « Newtime - electronic music track » par frankum (CC BY 4.0, Freesound via Openverse) ; photo Pexels par Ivan S.*
+
+---
+
 ## Architecture
 
 - **`templates/styles_catalog.json`** : Catalogue officiel de **41 styles** (moteurs `python`, `html_2d`, `webgl_3d`, paramètres par défaut, affinités thématiques).

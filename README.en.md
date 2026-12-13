@@ -14,6 +14,29 @@ A **local, deterministic programmatic motion graphics engine** to render **YouTu
 
 ---
 
+## Full Showcase (`v0.4.0` — 3 engines, 15 scenes, 91.5 s)
+
+End-to-end showcase combining **Procedural Python**, **HTML5/SVG + GSAP (`html_2d`)**, **WebGL Three.js + GLSL (`webgl_3d`)**, **direct URL real media**, **natural Rémy voice (`remy-dynamique`)**, **burned-in karaoke + SRT/VTT subtitles**, **local SFX**, and **`librosa` beat-sync** on CC-BY Openverse music:
+
+![AB Motion Studio v0.4.0 Full Showcase Contact Sheet](docs/showcase_v040_contact_sheet.jpg)
+
+- **1080p Master Video (MP4)**: [Download `AB_MOTION_STUDIO_V040_SHOWCASE_1080p.mp4`](https://github.com/berrabahabdelmalek-bit/ab-motion-studio/releases/download/v0.4.0/AB_MOTION_STUDIO_V040_SHOWCASE_1080p.mp4)
+- **720p Web Video (MP4)**: [Download `AB_MOTION_STUDIO_V040_SHOWCASE_720p_web.mp4`](https://github.com/berrabahabdelmalek-bit/ab-motion-studio/releases/download/v0.4.0/AB_MOTION_STUDIO_V040_SHOWCASE_720p_web.mp4)
+- **Subtitles (SRT)**: [`AB_MOTION_STUDIO_V040_SHOWCASE_1080p.srt`](https://github.com/berrabahabdelmalek-bit/ab-motion-studio/releases/download/v0.4.0/AB_MOTION_STUDIO_V040_SHOWCASE_1080p.srt)
+- **Reproducible Storyboard**: [`examples/plan-showcase-complet.json`](examples/plan-showcase-complet.json)
+
+```bash
+ab-motion \
+  --plan examples/plan-showcase-complet.json \
+  --ratio 16:9 --fps 30 --skin condense-ia --voice-preset remy-dynamique \
+  --outro-text "AB Motion Studio v0.4.0 - Open Source MIT" \
+  --out renders/AB_MOTION_STUDIO_V040_SHOWCASE_1080p.mp4
+```
+
+*Demo media credits: music "Newtime - electronic music track" by frankum (CC BY 4.0, Freesound via Openverse); Pexels photo by Ivan S.*
+
+---
+
 ## Architecture
 
 - **`templates/styles_catalog.json`**: Catalog of **41 styles** across 3 engines (`python`, `html_2d`, `webgl_3d`) with default parameters and thematic affinities.

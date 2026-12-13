@@ -1,0 +1,193 @@
+{
+  "title": "AB Motion Studio v0.4.0 — Démo complète (3 moteurs, 41 styles, voix Rémy, médias réels, beat-sync)",
+  "total_scenes": 14,
+  "scenes": [
+    {
+      "scene_index": 1,
+      "duration_s": 5.0,
+      "narration": "Quarante et un styles, trois moteurs graphiques, zéro abonnement. Voici tout ce que sait faire AB Motion Studio.",
+      "style_id": "hook_chiffre_choc",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "metric": "41",
+        "title": "41 STYLES",
+        "subtitle": "3 moteurs · 100 % local · MIT",
+        "eyebrow": "01 // AB MOTION STUDIO v0.4.0"
+      }
+    },
+    {
+      "scene_index": 2,
+      "duration_s": 4.8,
+      "narration": "D'abord, la typographie cinétique HTML5 et GSAP : fluide, nette et calibrée au pixel près.",
+      "style_id": "kinetic_typography",
+      "engine": "html_2d",
+      "transition_in": "pop",
+      "params": {
+        "title": "KINETIC TYPE",
+        "subtitle": "HTML5 · SVG · GSAP · Courbes Disney",
+        "eyebrow": "02 // MOTEUR 2D VECTORIEL"
+      }
+    },
+    {
+      "scene_index": 3,
+      "duration_s": 4.8,
+      "narration": "Besoin d'une interface tech ? Le moteur vectoriel génère des tableaux de bord et des télémétries en temps réel.",
+      "style_id": "futuristic_hud",
+      "engine": "html_2d",
+      "transition_in": "whoosh",
+      "params": {
+        "title": "TELEMETRY HUD",
+        "subtitle": "Rendu déterministe Playwright → FFmpeg",
+        "eyebrow": "03 // HUD FUTURISTE"
+      }
+    },
+    {
+      "scene_index": 4,
+      "duration_s": 4.2,
+      "narration": "Un effet glitch pour marquer une rupture, capturer l'attention et casser la monotonie.",
+      "style_id": "glitch_effect",
+      "engine": "html_2d",
+      "transition_in": "pop",
+      "params": {
+        "title": "SIGNAL GLITCH",
+        "subtitle": "Rupture visuelle & rythme",
+        "eyebrow": "04 // EFFET GLITCH"
+      }
+    },
+    {
+      "scene_index": 5,
+      "duration_s": 5.0,
+      "narration": "Côté 3D, Three.js anime des vues éclatées multi-couches pour décortiquer un produit ou une architecture.",
+      "style_id": "exploded_view",
+      "engine": "webgl_3d",
+      "transition_in": "whoosh",
+      "params": {
+        "title": "VUE ÉCLATÉE 3D",
+        "subtitle": "Three.js · WebGL · Anatomy Reveal",
+        "eyebrow": "05 // MOTEUR 3D WEBGL"
+      }
+    },
+    {
+      "scene_index": 6,
+      "duration_s": 4.6,
+      "narration": "Un globe numérique en WebGL pour situer vos données, vos marchés ou vos déploiements.",
+      "style_id": "digital_globe",
+      "engine": "webgl_3d",
+      "transition_in": "pop",
+      "params": {
+        "title": "DIGITAL GLOBE",
+        "subtitle": "Réseau mondial 3D interactif",
+        "eyebrow": "06 // GLOBE WEBGL"
+      }
+    },
+    {
+      "scene_index": 7,
+      "duration_s": 4.8,
+      "narration": "Des shaders GLSL sur mesure créent des textures fluides et organiques, sans aucun logiciel payant.",
+      "style_id": "fluid_simulation",
+      "engine": "webgl_3d",
+      "transition_in": "whoosh",
+      "params": {
+        "title": "GLSL FLUIDS",
+        "subtitle": "Shaders personnalisés · 0 €",
+        "eyebrow": "07 // SHADERS GLSL"
+      }
+    },
+    {
+      "scene_index": 8,
+      "duration_s": 5.2,
+      "narration": "Vos propres photos et vidéos s'intègrent par fichier local ou simple lien direct, avec mouvement de caméra et crédit affiché.",
+      "style_id": "media_broll",
+      "engine": "python",
+      "transition_in": "pop",
+      "media_url": "https://images.pexels.com/photos/4491880/pexels-photo-4491880.jpeg?auto=compress&cs=tinysrgb&w=1600",
+      "params": {
+        "title": "Médias réels par URL ou fichier",
+        "credit": "Photo : Ivan S / Pexels",
+        "effect": "pan_right"
+      }
+    },
+    {
+      "scene_index": 9,
+      "duration_s": 4.5,
+      "narration": "Vos chiffres prennent vie avec des infographies animées, lisibles en trois secondes chrono.",
+      "style_id": "infographies_animees",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "title": "PERFORMANCE LOCALE",
+        "bars": [
+          ["Montage manuel", 28],
+          ["AB Motion Studio", 98],
+          ["Abonnement mensuel", 0]
+        ],
+        "eyebrow": "09 // INFOGRAPHIES"
+      }
+    },
+    {
+      "scene_index": 10,
+      "duration_s": 4.8,
+      "narration": "La musique libre Openverse est analysée par librosa : chaque coupe et chaque impulsion suivent le rythme.",
+      "style_id": "audio_reactive",
+      "engine": "python",
+      "transition_in": "pop",
+      "params": {
+        "title": "BEAT-SYNC LIBROSA",
+        "subtitle": "Audio Openverse CC-BY + Spectre réactif",
+        "eyebrow": "10 // AUDIO RÉACTIF"
+      }
+    },
+    {
+      "scene_index": 11,
+      "duration_s": 4.5,
+      "narration": "Ajoutez du relief avec le parallaxe 2.5D et des transitions sonores générées en local.",
+      "narration_spoken": "Ajoutez du relief avec le parallaxe deux virgule cinq D et des transitions sonores générées en local.",
+      "style_id": "parallax_25d",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "title": "PARALLAXE 2.5D",
+        "subtitle": "Profondeur multicouche & SFX locaux",
+        "eyebrow": "11 // EFFET 2.5D"
+      }
+    },
+    {
+      "scene_index": 12,
+      "duration_s": 4.8,
+      "narration": "Pour les artisans et les TPE, des presets prêts à l'emploi valorisent vos avis clients, vos tarifs et votre ville.",
+      "style_id": "artisan_avis_client",
+      "engine": "python",
+      "transition_in": "pop",
+      "params": {
+        "eyebrow": "12 // PRESETS ARTISANS & TPE"
+      }
+    },
+    {
+      "scene_index": 13,
+      "duration_s": 5.2,
+      "narration": "Et cette voix, c'est Rémy : naturelle, rythmée, synchronisée au mot près avec sous-titres incrustés et fichiers SRT.",
+      "style_id": "dynamic_captions",
+      "engine": "python",
+      "transition_in": "whoosh",
+      "params": {
+        "words": ["VOIX", "RÉMY", "SYNC", "SRT"],
+        "title": "VOIX RÉMY + SOUS-TITRES",
+        "eyebrow": "13 // TTS & KARAOKÉ"
+      }
+    },
+    {
+      "scene_index": 14,
+      "duration_s": 5.2,
+      "narration": "Contrôle qualité automatique, image Docker, licence MIT. Clonez le dépôt sur GitHub et lancez votre premier rendu aujourd'hui.",
+      "style_id": "film_look",
+      "engine": "python",
+      "transition_in": "pop",
+      "params": {
+        "eyebrow": "14 // OPEN SOURCE MIT",
+        "title": "AB MOTION STUDIO v0.4.0",
+        "subtitle": "github.com/berrabahabdelmalek-bit/ab-motion-studio"
+      }
+    }
+  ]
+}
