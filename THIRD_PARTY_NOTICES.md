@@ -11,7 +11,7 @@ AB Motion Studio includes or loads the following third-party open-source and ext
 3. **Tweakpane** (`assets/vendor/tweakpane.min.js`)
    - License: MIT License.
 
-4. **clip runtime (from huashu-art-motion)** (`assets/vendor/clip/`)
+4. **clip runtime & om.js (from huashu-art-motion)** (`assets/vendor/clip/`, `assets/vendor/om.js`)
    - Source: https://github.com/alchaincyf/huashu-art-motion
    - License: MIT License (see `assets/vendor/clip/LICENSE` and `assets/vendor/clip/NOTICE.md`).
 

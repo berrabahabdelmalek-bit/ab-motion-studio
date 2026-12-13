@@ -1,0 +1,21 @@
+name: Signalement de bug
+description: Signaler un comportement inattendu ou une erreur de rendu
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description du problème
+      description: Que s'est-il passé et quel comportement attendiez-vous ?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Commande exécutée
+      render: bash
+  - type: input
+    id: env
+    attributes:
+      label: Environnement (OS, Python, GPU/FFmpeg)
+      placeholder: ex. Ubuntu 24.04, Python 3.12, FFmpeg 6.1

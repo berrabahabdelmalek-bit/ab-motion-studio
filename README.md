@@ -2,6 +2,8 @@
 
 Moteur de **motion design programmatique local, modulaire et déterministe** pour générer des vidéos **YouTube (16:9)**, **Shorts / TikTok / Reels (9:16)** et des plans unitaires à 30/60 FPS — sans abonnement SaaS.
 
+![Aperçu des styles Python procéduraux](docs/preview_styles.gif)
+
 ---
 
 ## Architecture
@@ -23,7 +25,7 @@ Moteur de **motion design programmatique local, modulaire et déterministe** pou
 - **FFmpeg** et **FFprobe** disponibles dans le `PATH`
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
 playwright install chromium
 ```
 

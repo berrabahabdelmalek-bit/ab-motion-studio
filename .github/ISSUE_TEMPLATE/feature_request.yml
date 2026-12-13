@@ -1,0 +1,14 @@
+name: Proposition d'amélioration
+description: Proposer un nouveau style visuel ou une fonctionnalité
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Fonctionnalité ou style proposé
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Cas d'usage
