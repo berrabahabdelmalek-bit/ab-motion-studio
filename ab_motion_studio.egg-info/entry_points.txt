@@ -1,2 +1,0 @@
-[console_scripts]
-ab-motion = ab_motion_cli:main

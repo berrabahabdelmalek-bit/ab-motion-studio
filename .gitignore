@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+*.egg-info/
 renders/
 previews/
 sound_effects/
