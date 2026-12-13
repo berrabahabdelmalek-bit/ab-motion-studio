@@ -1,0 +1,23 @@
+{
+  "total_scenes": 4,
+  "scenes": [
+    {"scene_index": 1, "duration_s": 5.0,
+     "narration": "Vos médias réels, montés professionnellement, en local.",
+     "style_id": "hook_chiffre_choc", "engine": "python", "transition_in": "whoosh",
+     "params": {"metric": "41", "title": "41 STYLES", "subtitle": "AB Motion Studio", "eyebrow": "DÉMO"}},
+    {"scene_index": 2, "duration_s": 5.5,
+     "narration": "Une photo réelle, un lien direct, un effet de caméra, un crédit affiché.",
+     "style_id": "media_broll", "engine": "python", "transition_in": "pop",
+     "media_url": "https://images.pexels.com/photos/4491880/pexels-photo-4491880.jpeg?auto=compress&cs=tinysrgb&w=1600",
+     "params": {"title": "Atelier réel, photo libre", "credit": "Photo : Ivan S / Pexels", "effect": "pan_right"}},
+    {"scene_index": 3, "duration_s": 5.5,
+     "narration": "Remplacez ce lien par votre B-roll, votre chantier, votre boutique.",
+     "style_id": "media_broll", "engine": "python", "transition_in": "whoosh",
+     "media_url": "https://images.pexels.com/photos/9304430/pexels-photo-9304430.jpeg?auto=compress&cs=tinysrgb&w=1600",
+     "params": {"title": "Votre univers, vos images", "credit": "Photo : Mikhail Nilov / Pexels", "effect": "zoom_in"}},
+    {"scene_index": 4, "duration_s": 5.0,
+     "narration": "Gratuit, open source, sans abonnement. À vous de créer.",
+     "style_id": "dynamic_captions", "engine": "python", "transition_in": "pop",
+     "params": {"words": ["GRATUIT", "OPEN", "SOURCE", "LOCAL"], "title": "À VOUS DE CRÉER", "eyebrow": "AB MOTION STUDIO"}}
+  ]
+}

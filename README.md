@@ -105,7 +105,7 @@ python tests/test_studio.py
 - `ab-motion --list-styles` liste le catalogue ; un `--style` inconnu
   suggère les IDs proches.
 - Ratios `9:16`, `16:9`, `1:1`, `4:5` ; export sous-titres **SRT/VTT**
-  à côté du MP4 ; `--logo`, `--outro-text`, `--tts-engine auto|kokoro|piper|edge`, `--kokoro-voice`, `--voice`/`--rate`, médias réels/B-roll/articles via `media_path` (voir `docs/voix-et-medias-reels.md`).
+  à côté du MP4 ; `--logo`, `--outro-text`, `--tts-engine auto|kokoro|piper|edge`, `--kokoro-voice`, `--voice`/`--rate`, médias réels/B-roll/articles via `media_path` (fichier local) ou `media_url` (lien https direct) — guide universel pas à pas : `docs/medias-reels-guide.md`, exemples prêts à copier : `examples/plan-medias-url.json`, `examples/plan-medias-locaux.json`.
 - Exemples : `examples/demo_script.txt`, `examples/artisan_script.txt`,
   `examples/condense_ia_script.txt`.
 

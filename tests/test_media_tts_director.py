@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "python"))
 
-from media_broll import media_kind, render_media_scene  # noqa: E402
+from media_broll import _assert_public_https, media_kind, render_media_scene, resolve_media  # noqa: E402
 from script_director import build_production_plan  # noqa: E402
 from tts_engines import estimate_word_events, rate_to_speed  # noqa: E402
 
@@ -69,6 +69,29 @@ class TestMediaBroll(unittest.TestCase):
                  "-of", "json", str(out)], capture_output=True, text=True)
             dur = float(json.loads(probe.stdout)["format"]["duration"])
             self.assertAlmostEqual(dur, 1.0, delta=0.2)
+
+    def test_media_url_rejects_http_and_private(self) -> None:
+        with self.assertRaises(ValueError):
+            _assert_public_https("http://images.pexels.com/photo.jpg")
+        with self.assertRaises(ValueError):
+            _assert_public_https("https://127.0.0.1/photo.jpg")
+        with self.assertRaises(ValueError):
+            resolve_media({"style_id": "media_broll", "params": {}})
+
+    def test_resolve_local_media_path(self) -> None:
+        p = resolve_media({"media_path": "broll/x.mp4"}, Path("/tmp/base"))
+        self.assertEqual(p, Path("/tmp/base/broll/x.mp4"))
+
+    def test_image_effects_render(self) -> None:
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Path(tmp) / "photo.jpg"
+            Image.new("RGB", (900, 1200), (90, 60, 30)).save(img)
+            for effect in ("zoom_in", "zoom_out", "pan_left", "pan_right", "none"):
+                out = Path(tmp) / f"{effect}.mp4"
+                render_media_scene(img, out, 270, 480, 30, 0.5,
+                                   params={"title": effect, "effect": effect})
+                self.assertTrue(out.stat().st_size > 3000, effect)
 
     def test_missing_media_raises(self) -> None:
         with self.assertRaises(ValueError):

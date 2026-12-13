@@ -70,3 +70,5 @@ Dans un plan JSON, une scène peut porter un média local (image ou vidéo) :
 - Droits : ne publier que des médias libres ou autorisés, crédit affiché.
   Sources gratuites : Pexels/Pixabay (licences propres), Openverse/Wikimedia
   (vérifier la licence par média, CC BY = attribution obligatoire).
+
+Guide universel complet (liens URL, effets, sources libres, exemples) : `docs/medias-reels-guide.md`.

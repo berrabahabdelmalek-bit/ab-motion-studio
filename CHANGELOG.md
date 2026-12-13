@@ -2,6 +2,10 @@
 
 ## Non publié (améliorations locales, en attente de validation avant push)
 
+### Médias universels (2026-12-13)
+- `media_url` : lien https direct image/vidéo, cache local, anti-SSRF, 200 Mo max ; effets `zoom_in/zoom_out/pan_left/pan_right/none`, `start_s` B-roll.
+- Guide universel `docs/medias-reels-guide.md` + exemples `examples/plan-medias-url.json`, `plan-medias-locaux.json`, modèle de crédits.
+
 ### Voix plus naturelle (retour utilisateur, 2026-12-13)
 - `python/spoken_text.py` : texte parlé séparé du texte affiché (nombres,
   prix, versions, sigles, symboles, URL en forme prononçable ; phrases

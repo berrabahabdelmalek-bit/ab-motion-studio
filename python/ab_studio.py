@@ -42,7 +42,7 @@ from audio_sfx import make_ambient_bed, make_pop, make_whoosh, write_wav_stereo
 from python_motion import render_python_style
 from qc_verify import verify_render
 from render_html_frames import has_nvenc, render_html_to_mp4, vcodec_args  # noqa: F401
-from media_broll import MEDIA_STYLE_IDS, render_media_scene
+from media_broll import MEDIA_STYLE_IDS, render_media_scene, resolve_media
 from script_director import build_production_plan
 from spoken_text import to_spoken
 from tts_engines import DEFAULT_EDGE_VOICE, DEFAULT_KOKORO_VOICE, rate_to_speed, synthesize_kokoro, synthesize_piper
@@ -531,14 +531,13 @@ def produce_from_script(
         sc["beat_times"] = local_beats
 
         sc_mp4 = work_dir / f"scene_{idx:02d}_{sc['style_id']}.mp4"
-        media_rel = sc.get("media_path") or sc_params.get("media") or sc_params.get("media_path")
-        if media_rel or sc["style_id"] in MEDIA_STYLE_IDS:
-            if not media_rel:
-                raise ValueError(f"Scène {idx} ({sc['style_id']}) : media_path manquant dans le plan.")
-            media_p = Path(str(media_rel))
-            if not media_p.is_absolute():
-                base = media_base_dir or Path.cwd()
-                media_p = base / media_p
+        has_media = any(sc.get(k) or sc_params.get(k)
+                        for k in ("media_path", "media_url", "media"))
+        if has_media or sc["style_id"] in MEDIA_STYLE_IDS:
+            try:
+                media_p = resolve_media(sc, media_base_dir)
+            except ValueError as e:
+                raise ValueError(f"Scène {idx} ({sc['style_id']}) : {e}") from e
             render_media_scene(media_p, sc_mp4, w, h, fps, dur,
                                audio_wav=padded_wav, params=sc_params, skin=skin,
                                style_id=sc["style_id"])
@@ -653,7 +652,7 @@ def main() -> None:
     ap.add_argument("--tts-engine", choices=["auto", "kokoro", "piper", "edge"], default="auto",
                     help="auto = Kokoro local > Piper > Edge-TTS Rémy")
     ap.add_argument("--kokoro-voice", default=DEFAULT_KOKORO_VOICE, help="Voix Kokoro (ff_siwis = français)")
-    ap.add_argument("--media-dir", default=None, help="Dossier de base des media_path du plan")
+    ap.add_argument("--media-dir", default=None, help="Dossier de base des media_path du plan (media_url = lien https direct, mis en cache)")
     ap.add_argument("--rate", default="-4%", help="Vitesse voix, ex. +5%% dynamique ou -10%% posé (défaut -4%% = naturel)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()

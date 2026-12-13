@@ -1,0 +1,20 @@
+{
+  "total_scenes": 3,
+  "scenes": [
+    {"scene_index": 1, "duration_s": 5.5,
+     "narration": "Votre vidéo B-roll, bouclée proprement, titre et crédit affichés.",
+     "style_id": "media_broll", "engine": "python", "transition_in": "whoosh",
+     "media_path": "media/mon-broll.mp4",
+     "params": {"title": "Chantier réel", "credit": "Vidéo : Pexels / Auteur", "start_s": 2}},
+    {"scene_index": 2, "duration_s": 5.5,
+     "narration": "Votre article, votre page, zoomée vers l'essentiel, source citée.",
+     "style_id": "article_zoom", "engine": "python", "transition_in": "pop",
+     "media_path": "media/mon-article.png",
+     "params": {"title": "Article, source citée", "credit": "Source : mon-site.fr", "effect": "zoom_in"}},
+    {"scene_index": 3, "duration_s": 5.5,
+     "narration": "Votre photo, effet panoramique lent, identité visuelle cohérente.",
+     "style_id": "media_pan_zoom", "engine": "python", "transition_in": "whoosh",
+     "media_path": "media/ma-photo.jpg",
+     "params": {"title": "Photo réelle", "credit": "Photo : moi", "effect": "pan_left"}}
+  ]
+}
