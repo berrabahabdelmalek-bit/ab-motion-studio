@@ -97,7 +97,19 @@ def synthesize_kokoro(text: str, out_wav: Path, voice: str = DEFAULT_KOKORO_VOIC
         model, voices = ensure_kokoro_models()
         _KOKORO = Kokoro(str(model), str(voices))
     lang = "fr-fr" if voice.startswith("ff_") else "en-us"
-    samples, sample_rate = _KOKORO.create(text, voice=voice, speed=speed, lang=lang)
+    # Phrase par phrase + silences exacts : les pauses synthétisées varient
+    # et sonnent mécaniques ; des gaps insérés donnent une respiration régulière.
+    from spoken_text import GAP_SENTENCE_S, split_sentences
+    import numpy as np
+    pieces, sample_rate = [], 24000
+    for i, sentence in enumerate(split_sentences(text) or [text]):
+        chunk, sample_rate = _KOKORO.create(sentence, voice=voice,
+                                            speed=speed, lang=lang)
+        if i:
+            pieces.append(np.zeros(int(sample_rate * GAP_SENTENCE_S),
+                                   dtype=chunk.dtype))
+        pieces.append(chunk)
+    samples = np.concatenate(pieces) if pieces else np.zeros(1)
     raw = out_wav.with_suffix(".kokoro.wav")
     sf.write(str(raw), samples, sample_rate)
     try:

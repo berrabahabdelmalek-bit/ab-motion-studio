@@ -2,6 +2,15 @@
 
 ## Non publié (améliorations locales, en attente de validation avant push)
 
+### Voix plus naturelle (retour utilisateur, 2026-12-13)
+- `python/spoken_text.py` : texte parlé séparé du texte affiché (nombres,
+  prix, versions, sigles, symboles, URL en forme prononçable ; phrases
+  longues coupées ; champ plan `narration_spoken` pour forcer).
+- Synthèse Kokoro phrase par phrase + silences exacts ; vitesse par défaut
+  0,96 (`--rate -4%`, était +8 % jugé déchiffré).
+- opentexttospeech.com écarté après lecture des conditions : voix tierces
+  Azure/Speechma, intégration produit sans autorisation écrite interdite.
+
 ### Voix naturelle + médias réels (audit démo v0.3.0, 2026-12-13)
 - TTS `--tts-engine auto` : Kokoro local (Apache 2.0, `ff_siwis`) > Piper
   local > Edge-TTS Rémy > synthétique signalé. Modèle Kokoro téléchargé une

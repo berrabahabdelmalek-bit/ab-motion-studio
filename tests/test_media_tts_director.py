@@ -78,3 +78,31 @@ class TestMediaBroll(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSpokenText(unittest.TestCase):
+    def test_numbers_money_version(self) -> None:
+        from spoken_text import number_fr, to_spoken
+        self.assertEqual(number_fr(71), "soixante-et-onze")
+        self.assertEqual(number_fr(490), "quatre cent quatre-vingt-dix")
+        spoken = to_spoken("41 STYLES, v0.3.0, 490 €/mois, 100% local !")
+        self.assertIn("Quarante et un Styles", spoken)
+        self.assertIn("version zéro point trois point zéro", spoken)
+        self.assertIn("euros par mois", spoken)
+        self.assertIn("cent pour cent", spoken)
+        self.assertNotIn("41", spoken)
+
+    def test_sigles_and_symbols_not_read_literally(self) -> None:
+        from spoken_text import to_spoken
+        spoken = to_spoken("AB Motion Studio : API TTS, IA, B-roll sur absolutionsweb.fr")
+        for bad in ("API", "TTS", "absolutionsweb.fr", "_"):
+            self.assertNotIn(bad, spoken)
+        self.assertIn("A B Motion Studio", spoken)
+        self.assertIn("bi-roll", spoken)
+
+    def test_long_sentence_split_and_terminal_punctuation(self) -> None:
+        from spoken_text import split_sentences, to_spoken
+        spoken = to_spoken(" ".join(["mot"] * 30) + " mais la suite arrive "
+                           "avec une respiration claire pour la voix")
+        self.assertTrue(spoken.endswith("."))
+        self.assertGreaterEqual(len(split_sentences(spoken)), 2)
